@@ -9,6 +9,10 @@
 <meta name="claude:search" content="Quadro de demandas de marketing no estilo Trello, em português. Mostra cartões em quatro colunas: Pedidos, Em produção, Para aprovar e Finalizados, com prazos em amarelo e vermelho, um formulário curto para criar demandas e cartões com detalhes, comentários e aprovação, além de calendário por mês e semana com lembretes. Visual azul e verde com efeito de vidro. Também chamado de kanban ou quadro de tarefas.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icone-192.png">
+<link rel="apple-touch-icon" href="img/icone-180.png">
+<meta name="apple-mobile-web-app-title" content="Dimeve">
 <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body class="sem-acesso">
@@ -40,6 +44,7 @@
     <h1 id="titulo">Início</h1>
     <p id="resumo"></p>
   </div>
+  <button type="button" class="fechar" id="abrir-avisos" aria-label="Avisos" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><b id="conta-avisos" hidden></b></button>
   <button type="button" class="fechar" id="abrir-conta" aria-label="Minha conta" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg></button>
 </header>
 
@@ -117,6 +122,15 @@
     </div>
     <div class="pe"><button class="botao" id="ev-salvar">Salvar data</button></div>
   </form>
+</dialog>
+
+<dialog id="avisos-janela" class="vidro folha" aria-labelledby="avisos-titulo">
+  <div class="cabeca"><h2 id="avisos-titulo">Avisos</h2><button type="button" id="fechar-avisos" class="fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="campos">
+    <div class="ativar"><p id="texto-ativar"></p><button type="button" class="botao" id="ativar-avisos" hidden></button></div>
+    <ul class="lista" id="avisos-lista"></ul>
+    <button type="button" class="discreto" id="ler-todos">Marcar todos como lidos</button>
+  </div>
 </dialog>
 
 <dialog id="conta" class="vidro folha" aria-labelledby="conta-titulo">
@@ -198,6 +212,7 @@
 <script src="js/cartao.js"></script>
 <script src="js/calendario.js"></script>
 <script src="js/finalizados.js"></script>
+<script src="js/avisos.js"></script>
 <script src="js/acesso.js"></script>
 </body>
 </html>

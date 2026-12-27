@@ -22,6 +22,7 @@ async function entrar() {
   mostrarEntrada(false);
   abrirTela();
   if (!daEquipe() && visiveis('aprovar').length) $('aba-aprovar').click();
+  iniciarAvisos();
   // Avisa este aparelho quando o outro muda alguma coisa
   if (canal) sb.removeChannel(canal);
   canal = sb.channel('mudancas').on('postgres_changes', { event: '*', schema: 'public' }, () => {
@@ -111,6 +112,7 @@ $('form-senha').addEventListener('submit', async e => {
 });
 $('sair').addEventListener('click', async () => {
   await salvarPendentes();
+  await desligarAvisos().catch(e => console.error(e));
   await sb.auth.signOut({ scope: 'local' });
   location.reload();
 });

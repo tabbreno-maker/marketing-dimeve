@@ -120,6 +120,7 @@ async function buscar() {
   }));
   datas.splice(0, datas.length, ...es.map(l => doBanco(l, ['data', 'fim'])));
   desenhar();
+  buscarAvisos().catch(e => console.error(e));
   if (aberto && !demandas.includes(aberto)) { jc.close(); recado('Esta demanda foi excluída.'); }
   else if (aberto && !jc.querySelector('.campos [data-campo]:focus')) desenharCartao();
   return true;

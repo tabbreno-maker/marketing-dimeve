@@ -236,7 +236,13 @@ input[type=checkbox]:checked{border-color:var(--marinho);background:var(--marinh
 #entrar form .opcional{margin:0;text-align:center}
 #entrar form .erro{margin:0}
 .botao:disabled{opacity:.6;cursor:wait}
-#abrir-conta{margin-left:auto}
+#abrir-avisos{position:relative;margin-left:auto;margin-right:-10px}
+#conta-avisos{position:absolute;top:2px;right:0;display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#c4161c;color:#fff;font-size:13px;font-weight:600}
+#conta-avisos[hidden]{display:none}
+.lista .item.novo-aviso{background:#d8e6fc}
+.lista .item span small{margin-top:3px}
+.ativar{display:grid;gap:10px;padding:14px;border-radius:18px;background:#e4eefd}
+.ativar p{margin:0}
 .real #teste,.real .nota{display:none}
 #conta-quem{font-weight:600}
 
