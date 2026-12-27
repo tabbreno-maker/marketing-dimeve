@@ -21,7 +21,7 @@
     <p class="erro" id="erro-entrar" role="alert"></p>
     <button class="botao" id="botao-entrar">Entrar</button>
     <button type="button" class="botao claro" id="ir-primeiro">Primeiro acesso</button>
-    <p class="opcional">Esqueceu a senha? Peça uma nova ao marketing.</p>
+    <p class="opcional">Esqueceu a senha? Fale com Breno.</p>
   </form>
   <form id="form-primeiro" class="vidro" novalidate hidden>
     <img src="img/logo-dimeve.png" width="640" height="386" alt="Dimeve, distribuindo soluções">
@@ -53,8 +53,10 @@
 
 <main>
   <div id="teste"><span>Testar como</span>
-    <button type="button" id="como-marketing" data-quem="Marketing" aria-pressed="true">Marketing</button>
+    <button type="button" id="como-breno" data-quem="Breno" aria-pressed="true">Breno</button>
+    <button type="button" id="como-adriele" data-quem="Adriele" aria-pressed="false">Adriele</button>
     <button type="button" id="como-hugo" data-quem="Hugo" aria-pressed="false">Hugo</button>
+    <button type="button" id="como-maisa" data-quem="Maísa" aria-pressed="false">Maísa</button>
   </div>
   <section id="tela-inicio">
     <div id="abas" role="group" aria-label="Ir para a coluna"></div>
@@ -149,10 +151,14 @@
     <div class="campos">
       <div class="campo">
         <label for="campo-titulo">O que precisa?</label>
-        <textarea id="campo-titulo" name="titulo" rows="2" maxlength="140" required aria-describedby="erro-titulo" placeholder="Ex.: vídeo sobre a nova embalagem"></textarea>
+        <textarea id="campo-titulo" name="titulo" rows="2" maxlength="140" required aria-describedby="erro-titulo" placeholder="Ex.: preciso de um vídeo da entrega"></textarea>
         <p class="erro" id="erro-titulo"></p>
       </div>
       <p class="opcional">O resto é opcional.</p>
+      <div class="campo">
+        <label for="campo-responsavel">Para quem é o pedido?</label>
+        <select id="campo-responsavel" name="responsavel"></select>
+      </div>
       <div class="campo">
         <label for="campo-prazo">Para quando?</label>
         <input id="campo-prazo" name="prazo" type="date" aria-describedby="erro-prazo">

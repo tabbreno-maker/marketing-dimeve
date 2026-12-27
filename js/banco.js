@@ -2,8 +2,8 @@
 const sb = BANCO && supabase.createClient(BANCO.url, BANCO.chave);
 
 const DATAS_DEMANDA = ['prazo', 'publicacao', 'aprovadoEm'];
-const COLUNA = { aprovadoEm: 'aprovado_em', pedidoPor: 'pedido_por' };
-const CAMPO = { aprovado_em: 'aprovadoEm', pedido_por: 'pedidoPor' };
+const COLUNA = { aprovadoEm: 'aprovado_em', aprovadoPor: 'aprovado_por', pedidoPor: 'pedido_por' };
+const CAMPO = { aprovado_em: 'aprovadoEm', aprovado_por: 'aprovadoPor', pedido_por: 'pedidoPor' };
 const limpo = v => v === '' || v === undefined ? null : v;
 
 function paraBanco(obj, campos, datasDe) {
@@ -58,7 +58,7 @@ const banco = {
       demandas.push(d);
       return d;
     }
-    const campos = ['titulo', 'prazo', 'publicacao', 'urgente', 'rede', 'formato', 'referencias', 'lembrete'];
+    const campos = ['titulo', 'prazo', 'publicacao', 'urgente', 'rede', 'formato', 'responsavel', 'referencias', 'lembrete'];
     const r = await chamar(sb.from('demandas').insert(paraBanco(d, campos, DATAS_DEMANDA)).select().single());
     if (!r) return null;
     const ja = demandas.find(x => x.id === r.data.id);
@@ -71,6 +71,10 @@ const banco = {
   aprovar: d => sb && chamar(sb.rpc('aprovar', { demanda: d.id })),
   desfazer: d => sb && chamar(sb.rpc('desfazer_aprovacao', { demanda: d.id })),
   ajuste: (d, texto) => sb && chamar(sb.rpc('pedir_ajuste', { demanda: d.id, comentario: texto })),
+  async entregar(d, link) {
+    if (!sb) return;
+    if (await salvarPendentes()) await chamar(sb.rpc('entregar', { demanda: d.id, link: link || null }));
+  },
   excluir(d) { pendentes.delete(d); return sb && chamar(sb.from('demandas').delete().eq('id', d.id)); },
   async salvarData(ev) {
     if (!sb) { if (!ev.id) datas.push({ ...ev, id: Math.max(0, ...datas.map(x => x.id)) + 1 }); return; }

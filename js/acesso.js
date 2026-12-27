@@ -11,17 +11,17 @@ const avisoEntrar = t => $('erro-entrar').textContent = t;
 async function entrar() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { avisoEntrar(''); return mostrarEntrada(true); }
-  const { data: perfil, error } = await sb.from('perfis').select('papel').eq('id', session.user.id).maybeSingle();
+  const { data: perfil, error } = await sb.from('perfis').select('nome').eq('id', session.user.id).maybeSingle();
   if (error || !perfil) {
     mostrarEntrada(true);
-    if (perfil === null && !error) { await sb.auth.signOut({ scope: 'local' }); return avisoEntrar('Este e-mail ainda não foi liberado. Fale com o marketing.'); }
+    if (perfil === null && !error) { await sb.auth.signOut({ scope: 'local' }); return avisoEntrar('Este e-mail ainda não foi liberado. Fale com Breno.'); }
     return avisoEntrar('Sem conexão. Confira a internet e abra o aplicativo de novo.');
   }
-  quem = perfil.papel;
+  quem = perfil.nome;
   if (!await carregar()) { mostrarEntrada(true); return avisoEntrar('Sem conexão. Confira a internet e abra o aplicativo de novo.'); }
   mostrarEntrada(false);
   abrirTela();
-  if (quem === 'Hugo' && visiveis('aprovar').length) $('aba-aprovar').click();
+  if (!daEquipe() && visiveis('aprovar').length) $('aba-aprovar').click();
   // Avisa este aparelho quando o outro muda alguma coisa
   if (canal) sb.removeChannel(canal);
   canal = sb.channel('mudancas').on('postgres_changes', { event: '*', schema: 'public' }, () => {
@@ -53,7 +53,7 @@ const alternarSenha = (botao, campo) => $(botao).addEventListener('click', () =>
 });
 alternarSenha('ver-senha', tl.senha);
 
-// Primeiro acesso: o código vale uma vez e já diz se a pessoa é o marketing ou o Hugo
+// Primeiro acesso: o código vale uma vez e já diz quem é a pessoa
 const pa = $('form-primeiro');
 const avisoPrimeiro = t => $('erro-primeiro').textContent = t;
 alternarSenha('pa-ver', pa.senha);
@@ -95,7 +95,7 @@ pa.addEventListener('submit', async e => {
 
 $('abrir-conta').addEventListener('click', () => {
   $('conta-quem').textContent = `Você entrou como ${quem}.`;
-  $('baixar-copia').hidden = quem !== 'Marketing';
+  $('baixar-copia').hidden = !daEquipe();
   $('nova-senha').value = $('erro-senha').textContent = '';
   $('conta').showModal();
 });
@@ -117,9 +117,9 @@ $('sair').addEventListener('click', async () => {
 
 // Cópia de segurança: abre no Google Sheets
 function gerarCopia() {
-  const titulos = ['Título', 'Etapa', 'Prazo', 'Publicação', 'Aprovado em', 'Prioridade', 'Rede', 'Formato', 'Responsável', 'Pedido por', 'Descrição', 'Roteiro', 'Legenda', 'Materiais', 'Referências', 'Comentários'];
+  const titulos = ['Título', 'Etapa', 'Prazo', 'Publicação', 'Aprovado em', 'Prioridade', 'Rede', 'Formato', 'Responsável', 'Pedido por', 'Aprovado por', 'Descrição', 'Roteiro', 'Legenda', 'Materiais', 'Referências', 'Comentários'];
   const celula = v => `"${String(v ?? '').replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""')}"`;
-  const linhas = demandas.map(d => [d.titulo, colunas.find(c => c.id === d.etapa).nome, paraCampo(d.prazo), paraCampo(d.publicacao), paraCampo(d.aprovadoEm), d.urgente ? 'Urgente' : 'Normal', d.rede, d.formato, d.responsavel, d.pedidoPor, d.descricao, d.roteiro, d.legenda,
+  const linhas = demandas.map(d => [d.titulo, colunas.find(c => c.id === d.etapa).nome, paraCampo(d.prazo), paraCampo(d.publicacao), paraCampo(d.aprovadoEm), d.urgente ? 'Urgente' : 'Normal', d.rede, d.formato, d.responsavel, d.pedidoPor, d.aprovadoPor, d.descricao, d.roteiro, d.legenda,
     (d.materiais || []).join('\n'), (d.referencias || []).join('\n'), (d.comentarios || []).map(c => `${c.autor}, ${c.quando.toLocaleString('pt-BR')}: ${c.texto}`).join('\n')]);
   return '\ufeff' + [titulos, ...linhas].map(l => l.map(celula).join(',')).join('\r\n');
 }

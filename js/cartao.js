@@ -16,7 +16,7 @@ function quando(d) {
 const blocoLinks = (d, tipo, nome, editar) => {
   const lista = d[tipo] || [];
   if (!editar && !lista.length) return '';
-  const titulo = tipo === 'materiais' ? 'Material para aprovar' : 'Referências';
+  const titulo = tipo === 'materiais' ? SUPERVISAO.includes(d.responsavel) ? 'Material' : 'Material para aprovar' : 'Referências';
   return `<div class="campo"><h3>${titulo}</h3>
     <ul class="links">${lista.map((u, i) => `<li>${abre(u, `${seta}${nome}${lista.length > 1 ? ' ' + (i + 1) : ''}`)}${editar ? `<button type="button" class="fechar" data-tirar="${tipo}" data-i="${i}" aria-label="Tirar ${nome} ${i + 1}">${xis}</button>` : ''}</li>`).join('')}</ul>
     ${editar ? `<div class="somar"><input id="c-${tipo}" type="url" inputmode="url" data-tipo="${tipo}" aria-label="${titulo}: link do Drive" aria-describedby="erro-c-${tipo}" placeholder="Cole o link do Drive"><button type="button" class="botao claro" data-somar="${tipo}">Incluir</button></div>
@@ -31,7 +31,7 @@ function camposEditar(d) {
     <div class="dupla">
       <div class="campo"><label for="c-prazo">Prazo</label><input id="c-prazo" type="date" data-campo="prazo" value="${paraCampo(d.prazo)}"></div>
       <div class="campo"><label for="c-publicacao">Publicação</label><input id="c-publicacao" type="date" data-campo="publicacao" value="${paraCampo(d.publicacao)}"></div>
-      <div class="campo"><label for="c-responsavel">Responsável</label><select id="c-responsavel" data-campo="responsavel">${opcoes(['Marketing', 'Hugo'], d.responsavel || 'Marketing')}</select></div>
+      <div class="campo"><label for="c-responsavel">Responsável</label><select id="c-responsavel" data-campo="responsavel">${opcoes(RESPONSAVEIS, d.responsavel || 'Marketing')}</select></div>
       <div class="campo"><label for="c-prioridade">Prioridade</label><select id="c-prioridade" data-campo="prioridade">${opcoes(['Normal', 'Urgente'], d.urgente ? 'Urgente' : 'Normal')}</select></div>
       <div class="campo"><label for="c-rede">Rede</label><select id="c-rede" data-campo="rede">${opcoes(Object.keys(redes), d.rede, 'A definir')}</select></div>
       <div class="campo"><label for="c-formato">Formato</label><select id="c-formato" data-campo="formato">${opcoes([...new Set([...formatosDa(d.rede), ...(d.formato ? [d.formato] : [])])], d.formato, 'A definir')}</select></div>
@@ -52,17 +52,20 @@ function camposLer(d) {
 
 function acoes(d) {
   const b = (acao, nome, classe = '') => `<button type="button" class="botao ${classe}" data-acao="${acao}">${nome}</button>`;
-  if (quem === 'Hugo') return d.etapa === 'aprovar' ? `<div class="botoes">${b('aprovar', 'Aprovar', 'verde')}${b('ajuste', 'Pedir ajuste', 'claro')}</div>` : '';
+  if (esperaMaterial(d)) return daEquipe()
+    ? `<p>Esperando ${d.responsavel} enviar o material.</p><div class="botoes">${b('recebi', 'Já recebi')}</div>`
+    : `<div class="botoes">${b('entregar', 'Enviar material')}</div>`;
+  if (!daEquipe()) return d.etapa === 'aprovar' ? `<div class="botoes">${b('aprovar', 'Aprovar', 'verde')}${b('ajuste', 'Pedir ajuste', 'claro')}</div>` : '';
   return {
     pedidos: `<div class="botoes">${b('producao', 'Começar produção')}</div>`,
     producao: `<div class="botoes">${b('enviar', 'Enviar para aprovação')}${b('pedidos', 'Voltar para Pedidos', 'claro')}</div>`,
-    aprovar: `<p>Esperando o Hugo aprovar.</p><div class="botoes">${b('producao', 'Voltar para produção', 'claro')}</div>`,
-    finalizados: `<div class="botoes">${b('producao', 'Voltar para produção', 'claro')}</div>`,
+    aprovar: `<p>Esperando Hugo ou Maísa aprovar.</p><div class="botoes">${b('producao', 'Voltar para produção', 'claro')}</div>`,
+    finalizados: `<div class="botoes">${d.aprovadoPor ? b('producao', 'Voltar para produção', 'claro') : b('pedidos', 'Pedir de novo', 'claro')}</div>`,
   }[d.etapa];
 }
 
 function desenharCartao() {
-  const d = aberto, s = situacao(d), edita = quem === 'Marketing', pe = acoes(d);
+  const d = aberto, s = situacao(d), edita = daEquipe(), pe = acoes(d);
   const rolagem = jc.querySelector('.campos')?.scrollTop || 0;
   // O que está sendo escrito e ainda não foi enviado não se perde ao redesenhar
   const pendente = [...jc.querySelectorAll('[data-tipo], #c-comentario')].map(e => [e.id, e.value]);
@@ -76,6 +79,8 @@ function desenharCartao() {
         ${d.urgente ? '<span class="selo urgente">Urgente</span>' : ''}
         ${d.pedidoPor ? `<span>Pedido por ${esc(d.pedidoPor)}</span>` : ''}</div>
       ${d.etapa === 'aprovar' ? `<div class="destaque">${m.map((u, i) => abre(u, `${seta}Ver material${m.length > 1 ? ' ' + (i + 1) : ''}`, 'botao')).join('')}</div>` : ''}
+      ${!edita && esperaMaterial(d) ? `<div class="campo destaque-pedido"><label for="c-entrega">Link do material no Drive</label>
+        <input id="c-entrega" type="url" inputmode="url" data-tipo="entrega" aria-describedby="erro-c-entrega" placeholder="Cole o link do Drive"><p class="erro" id="erro-c-entrega" role="alert"></p></div>` : ''}
       ${edita ? camposEditar(d) : camposLer(d)}
       <div class="campo"><h3>Comentários</h3>
         <ul class="falas">${(d.comentarios || []).map(c => `<li${c.autor === quem ? ' class="minha"' : ''}><small>${esc(c.autor)}, ${quando(c.quando)}${c.ajuste ? ' <span class="marca">Pediu ajuste</span>' : ''}</small><span class="texto">${esc(c.texto)}</span></li>`).join('')}</ul>
@@ -115,7 +120,7 @@ jc.addEventListener('change', e => {
   if (!campo) return;
   if (campo === 'rede' && aberto.formato && !formatosDa(aberto.rede).includes(aberto.formato)) { aberto.formato = ''; banco.mudar(aberto, 'formato'); }
   if (campo === 'titulo') { e.target.value = aberto.titulo; $('cartao-titulo').textContent = aberto.titulo; }
-  if (['prazo', 'prioridade', 'rede'].includes(campo)) { desenharCartao(); $('c-' + campo).focus({ preventScroll: true }); }
+  if (['prazo', 'prioridade', 'rede', 'responsavel'].includes(campo)) { desenharCartao(); $('c-' + campo).focus({ preventScroll: true }); }
   desenhar();
 });
 jc.addEventListener('close', () => {
@@ -141,6 +146,17 @@ function somarLink(tipo) {
 }
 function comentar(texto, ajuste) {
   (aberto.comentarios ||= []).push({ autor: quem, texto, quando: new Date(), ajuste });
+}
+
+function finalizarPedido(link, texto) {
+  const d = aberto;
+  if (link && !(d.materiais ||= []).includes(link)) d.materiais.push(link);
+  d.etapa = 'finalizados';
+  d.aprovadoEm = emDias(0);
+  delete d.aprovadoPor;
+  banco.entregar(d, link);
+  jc.close();
+  recado(texto);
 }
 
 const fazer = {
@@ -175,12 +191,25 @@ const fazer = {
     const d = aberto;
     d.etapa = 'finalizados';
     d.aprovadoEm = emDias(0);
+    d.aprovadoPor = quem;
     const pronto = banco.aprovar(d);
     jc.close();
-    recado('Aprovado!', async () => { await pronto; d.etapa = 'aprovar'; delete d.aprovadoEm; desenhar(); banco.desfazer(d); });
+    recado('Aprovado!', async () => { await pronto; d.etapa = 'aprovar'; delete d.aprovadoEm; delete d.aprovadoPor; desenhar(); banco.desfazer(d); });
+  },
+  async entregar() {
+    const texto = $('c-entrega').value.trim(), link = texto ? linkDoDrive(texto) : undefined;
+    if (link === null) { avisoLink('entrega', 'Use um link do Google Drive. Ele começa com drive.google.com ou docs.google.com.'); return $('c-entrega').focus(); }
+    if (!await perguntar(link
+      ? { titulo: 'A equipe já tem acesso ao arquivo?', texto: 'No Google Drive, abra o arquivo, toque em Compartilhar e adicione os e-mails de Breno e Adriele.', sim: 'Sim, enviar', nao: 'Ainda não' }
+      : { titulo: 'Enviar sem link?', texto: 'Use esta opção se você já mandou o material por outro caminho.', sim: 'Já mandei', nao: 'Voltar' })) return;
+    finalizarPedido(link, 'Material enviado. Obrigado!');
+  },
+  async recebi() {
+    if ($('c-materiais').value.trim() && !somarLink('materiais')) return;
+    if (await perguntar({ titulo: 'O material já chegou?', texto: 'O pedido vai para Finalizados.', sim: 'Sim, chegou', nao: 'Ainda não' })) finalizarPedido(undefined, 'Pedido finalizado.');
   },
   async ajuste() {
-    const t = await perguntar({ titulo: 'O que precisa mudar?', texto: 'O marketing vai receber o seu comentário.', sim: 'Pedir ajuste', campo: 'Escreva o que precisa mudar.' });
+    const t = await perguntar({ titulo: 'O que precisa mudar?', texto: 'Breno e Adriele vão ver o seu comentário.', sim: 'Pedir ajuste', campo: 'Escreva o que precisa mudar.' });
     if (!t) return;
     comentar(t, true);
     banco.ajuste(aberto, t);
@@ -203,7 +232,7 @@ jc.addEventListener('click', e => {
   else if (b.dataset.somar) somarLink(b.dataset.somar);
   else if (b.dataset.tirar) {
     const { tirar, i } = b.dataset;
-    if (tirar === 'materiais' && aberto.etapa === 'aprovar' && aberto.materiais.length === 1) return avisoLink('materiais', 'Inclua outro link antes de tirar este, porque o Hugo está aprovando.');
+    if (tirar === 'materiais' && aberto.etapa === 'aprovar' && aberto.materiais.length === 1) return avisoLink('materiais', 'Inclua outro link antes de tirar este, porque a demanda está para aprovar.');
     aberto[tirar].splice(+i, 1);
     banco.mudar(aberto, tirar);
     desenharCartao();
@@ -211,7 +240,7 @@ jc.addEventListener('click', e => {
 });
 jc.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
-  if (e.target.dataset.tipo) { e.preventDefault(); somarLink(e.target.dataset.tipo); }
+  if (e.target.dataset.tipo) { e.preventDefault(); e.target.dataset.tipo === 'entrega' ? fazer.entregar() : somarLink(e.target.dataset.tipo); }
   if (e.target.id === 'c-titulo') e.preventDefault();
 });
 
@@ -222,5 +251,5 @@ $('teste').addEventListener('click', e => {
   quem = b.dataset.quem;
   for (const x of $('teste').querySelectorAll('button')) x.setAttribute('aria-pressed', x === b);
   desenhar();
-  if (quem === 'Hugo') $('aba-aprovar').click();
+  if (!daEquipe()) $('aba-aprovar').click();
 });

@@ -17,8 +17,14 @@ const redes = {
 const relogio = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const balao = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h3v4l5-4h8a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1Z"/></svg>';
 
-// Quem está usando. Na etapa "Acessos", isto passa a vir do login.
-let quem = 'Marketing';
+// Breno e Adriele produzem e organizam. Hugo e Maísa aprovam. Todos pedem.
+const EQUIPE = ['Breno', 'Adriele'], SUPERVISAO = ['Hugo', 'Maísa'];
+const RESPONSAVEIS = ['Marketing', ...EQUIPE, ...SUPERVISAO];
+const daEquipe = () => EQUIPE.includes(quem);
+// Pedido de material feito a Hugo ou Maísa: finaliza quando o material chega
+const esperaMaterial = d => SUPERVISAO.includes(d.responsavel) && ['pedidos', 'producao'].includes(d.etapa);
+// Quem está usando. Com o banco ligado, vem do login.
+let quem = 'Breno';
 
 const DIAS_PERTO = 2;
 const diasAte = d => { const h = new Date(); h.setHours(0, 0, 0, 0); return Math.round((d - h) / 864e5); };
@@ -26,7 +32,7 @@ const diasAte = d => { const h = new Date(); h.setHours(0, 0, 0, 0); return Math
 const dataCurta = d => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', ...(Math.abs(diasAte(d)) > 300 && { year: 'numeric' }) });
 
 function situacao(d) {
-  if (d.etapa === 'finalizados') return { tipo: 'aprovado', texto: `Aprovado em ${dataCurta(d.aprovadoEm)}` };
+  if (d.etapa === 'finalizados') return { tipo: 'aprovado', texto: `${d.aprovadoPor ? 'Aprovado' : 'Entregue'} em ${dataCurta(d.aprovadoEm)}` };
   if (!d.prazo) return { tipo: 'normal', texto: 'Sem prazo' };
   const n = diasAte(d.prazo);
   if (n < 0) return { tipo: 'atrasado', texto: n === -1 ? 'Atrasado há 1 dia' : `Atrasado há ${-n} dias` };
@@ -40,11 +46,12 @@ const visiveis = etapa => demandas
 
 function cartao(d) {
   const s = situacao(d);
-  return `<li><button type="button" class="cartao" data-id="${d.id}" draggable="${quem === 'Marketing' && d.etapa !== 'finalizados'}">
+  return `<li><button type="button" class="cartao" data-id="${d.id}" draggable="${daEquipe() && d.etapa !== 'finalizados'}">
     <strong>${esc(d.titulo)}</strong>
     <span class="linha">
       <span class="${s.tipo === 'perto' || s.tipo === 'atrasado' ? 'selo ' : ''}${s.tipo}">${relogio}${s.texto}</span>
       ${d.urgente ? '<span class="selo urgente">Urgente</span>' : ''}
+      ${d.etapa !== 'finalizados' && d.responsavel && d.responsavel !== 'Marketing' ? `<span class="pessoa${d.responsavel === quem ? ' eu' : ''}">${d.responsavel === quem ? 'Para você' : `Com ${esc(d.responsavel)}`}</span>` : ''}
     </span>
     ${d.rede || d.formato || d.comentarios?.length ? `<span class="linha">
       ${d.rede ? `<span class="rede"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${redes[d.rede] || ''}"/></svg>${esc(d.rede)}${d.formato ? `, ${esc(d.formato)}` : ''}</span>` : d.formato ? `<span>${esc(d.formato)}</span>` : ''}
@@ -141,20 +148,21 @@ $('janela-nao').addEventListener('click', () => $('janela').close(''));
 async function mover(id, etapa) {
   const d = demandas.find(x => x.id === id);
   if (!d || d.etapa === etapa) return false;
-  if (etapa === 'finalizados') return recado('Só o Hugo finaliza, ao tocar em "Aprovar".'), false;
+  if (etapa === 'finalizados') return recado(esperaMaterial(d) ? 'Abra o cartão e toque em "Já recebi".' : 'Só Hugo ou Maísa finalizam, ao tocar em "Aprovar".'), false;
   if (etapa === 'aprovar') {
     if (!d.materiais?.length) return recado('Abra o cartão e coloque o link do material antes de enviar para aprovação.'), false;
     if (!await perguntar({
-      titulo: 'O Hugo já tem acesso ao arquivo?',
-      texto: 'No Google Drive, abra o arquivo, toque em Compartilhar e adicione o e-mail do Hugo. Sem isso, ele não consegue ver o material.',
+      titulo: 'Hugo e Maísa já têm acesso ao arquivo?',
+      texto: 'No Google Drive, abra o arquivo, toque em Compartilhar e adicione os e-mails de Hugo e Maísa. Sem isso, não dá para ver o material.',
       sim: 'Sim, enviar', nao: 'Ainda não',
     })) return false;
   }
   d.etapa = etapa;
   delete d.aprovadoEm;
+  delete d.aprovadoPor;
   banco.mudar(d, 'etapa');
   desenhar();
-  recado(etapa === 'aprovar' ? 'Enviado para o Hugo aprovar.' : `Movido para ${colunas.find(c => c.id === etapa).nome}.`);
+  recado(etapa === 'aprovar' ? 'Enviado para Hugo e Maísa.' : `Movido para ${colunas.find(c => c.id === etapa).nome}.`);
   return true;
 }
 let arrastado = null;
@@ -202,6 +210,7 @@ function listarFormatos() {
   form.formato.value = lista.includes(antes) ? antes : '';
 }
 listarFormatos();
+form.responsavel.innerHTML = RESPONSAVEIS.map(r => `<option value="${r}">${r === 'Marketing' ? 'Marketing (quem puder)' : r}</option>`).join('');
 $('opcoes-rede').addEventListener('change', listarFormatos);
 
 // Aceita só links do Google Drive (e de Documentos, Planilhas e Apresentações do Google)
@@ -259,7 +268,7 @@ form.addEventListener('submit', async e => {
   ].find(Boolean);
   if (errado) return errado.focus();
   $('enviar-nova').disabled = true;
-  const nova = await banco.criar({ etapa: 'pedidos', titulo, prazo, urgente: form.prioridade.value === 'urgente', rede: form.rede.value, formato: form.formato.value, referencias: referencia ? [referencia] : [], pedidoPor: quem, ...preparo });
+  const nova = await banco.criar({ etapa: 'pedidos', titulo, prazo, urgente: form.prioridade.value === 'urgente', rede: form.rede.value, formato: form.formato.value, responsavel: form.responsavel.value, referencias: referencia ? [referencia] : [], pedidoPor: quem, ...preparo });
   $('enviar-nova').disabled = false;
   if (!nova) return erro('titulo', 'Não foi possível criar. Confira a internet e tente de novo.');
   const { id } = nova;

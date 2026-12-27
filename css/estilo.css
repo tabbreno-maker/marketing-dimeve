@@ -279,3 +279,6 @@ input[type=checkbox]:checked{border-color:var(--marinho);background:var(--marinh
   #recado{left:264px;bottom:28px}
 }
 @media(prefers-reduced-motion:no-preference){#quadro{scroll-behavior:smooth}.cartao{transition:box-shadow .15s}.cartao:hover{box-shadow:0 6px 16px rgba(0,23,63,.28)}}
+
+.pessoa{font-weight:500}.pessoa.eu{padding:5px 10px;border-radius:10px;background:var(--marinho);color:#fff;font-weight:600}
+.destaque-pedido{padding:14px;border-radius:18px;background:#e4eefd}

@@ -34,9 +34,9 @@ function desenharFinalizados() {
     const links = d.materiais || [];
     return `<li class="pronto"><button type="button" class="abrir" data-id="${d.id}"><strong>${esc(d.titulo)}</strong>
       ${d.rede || d.formato ? `<span class="linha"><span class="rede">${d.rede ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${redes[d.rede] || ''}"/></svg>` : ''}${esc([d.rede, d.formato].filter(Boolean).join(', '))}</span></span>` : ''}
-      <span class="linha aprovado">Aprovado em ${dataCurta(d.aprovadoEm)}</span></button>
+      <span class="linha aprovado">${d.aprovadoPor ? `Aprovado por ${esc(d.aprovadoPor)}` : 'Entregue'} em ${dataCurta(d.aprovadoEm)}</span></button>
       <div class="materiais">${links.map((u, i) => abre(u, `${seta}Ver material${links.length > 1 ? ' ' + (i + 1) : ''}`, 'botao')).join('')}</div></li>`;
-  }).join('')}</ul></section>`).join('') || `<p class="nada">${filtrando ? 'Nada encontrado. Tente outra palavra ou limpe os filtros.' : 'Quando o Hugo aprovar uma demanda, ela aparece aqui.'}</p>`;
+  }).join('')}</ul></section>`).join('') || `<p class="nada">${filtrando ? 'Nada encontrado. Tente outra palavra ou limpe os filtros.' : 'Quando uma demanda for aprovada, ela aparece aqui.'}</p>`;
 }
 
 $('busca').addEventListener('input', desenharFinalizados);
