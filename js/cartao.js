@@ -1,0 +1,226 @@
+// Janela de um cartão: detalhes, links, comentários e ações de cada etapa
+const jc = $('cartao');
+let aberto = null;
+
+const seta = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>';
+const xis = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const paraCampo = d => d ? [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-') : '';
+const abre = (url, conteudo, classe = '') => `<a${classe && ` class="${classe}"`} href="${esc(url)}" target="_blank" rel="noopener noreferrer">${conteudo}</a>`;
+const opcoes = (lista, valor, vazio) => (vazio ? `<option value="">${vazio}</option>` : '') + lista.map(o => `<option${o === valor ? ' selected' : ''}>${esc(o)}</option>`).join('');
+
+function quando(d) {
+  const n = diasAte(new Date(d.getFullYear(), d.getMonth(), d.getDate()));
+  return n === 0 ? 'hoje' : n === -1 ? 'ontem' : dataCurta(d);
+}
+
+const blocoLinks = (d, tipo, nome, editar) => {
+  const lista = d[tipo] || [];
+  if (!editar && !lista.length) return '';
+  const titulo = tipo === 'materiais' ? 'Material para aprovar' : 'Referências';
+  return `<div class="campo"><h3>${titulo}</h3>
+    <ul class="links">${lista.map((u, i) => `<li>${abre(u, `${seta}${nome}${lista.length > 1 ? ' ' + (i + 1) : ''}`)}${editar ? `<button type="button" class="fechar" data-tirar="${tipo}" data-i="${i}" aria-label="Tirar ${nome} ${i + 1}">${xis}</button>` : ''}</li>`).join('')}</ul>
+    ${editar ? `<div class="somar"><input id="c-${tipo}" type="url" inputmode="url" data-tipo="${tipo}" aria-label="${titulo}: link do Drive" aria-describedby="erro-c-${tipo}" placeholder="Cole o link do Drive"><button type="button" class="botao claro" data-somar="${tipo}">Incluir</button></div>
+    <p class="erro" id="erro-c-${tipo}" role="alert"></p>` : ''}</div>`;
+};
+
+function camposEditar(d) {
+  const area = (campo, nome, linhas, dica) => `<div class="campo"><label for="c-${campo}">${nome}</label><textarea id="c-${campo}" data-campo="${campo}" rows="${linhas}" placeholder="${dica}">${esc(d[campo] || '')}</textarea>${campo === 'legenda' ? '<button type="button" class="discreto" data-acao="copiar">Copiar legenda</button>' : ''}</div>`;
+  return `
+    <div class="campo"><label for="c-titulo">Título</label><textarea id="c-titulo" data-campo="titulo" rows="2" maxlength="140">${esc(d.titulo)}</textarea></div>
+    ${area('descricao', 'Descrição', 3, 'O que precisa ser feito')}
+    <div class="dupla">
+      <div class="campo"><label for="c-prazo">Prazo</label><input id="c-prazo" type="date" data-campo="prazo" value="${paraCampo(d.prazo)}"></div>
+      <div class="campo"><label for="c-publicacao">Publicação</label><input id="c-publicacao" type="date" data-campo="publicacao" value="${paraCampo(d.publicacao)}"></div>
+      <div class="campo"><label for="c-responsavel">Responsável</label><select id="c-responsavel" data-campo="responsavel">${opcoes(['Marketing', 'Hugo'], d.responsavel || 'Marketing')}</select></div>
+      <div class="campo"><label for="c-prioridade">Prioridade</label><select id="c-prioridade" data-campo="prioridade">${opcoes(['Normal', 'Urgente'], d.urgente ? 'Urgente' : 'Normal')}</select></div>
+      <div class="campo"><label for="c-rede">Rede</label><select id="c-rede" data-campo="rede">${opcoes(Object.keys(redes), d.rede, 'A definir')}</select></div>
+      <div class="campo"><label for="c-formato">Formato</label><select id="c-formato" data-campo="formato">${opcoes([...new Set([...formatosDa(d.rede), ...(d.formato ? [d.formato] : [])])], d.formato, 'A definir')}</select></div>
+    </div>
+    ${blocoLinks(d, 'materiais', 'Ver material', true)}
+    ${blocoLinks(d, 'referencias', 'Ver referência', true)}
+    ${area('roteiro', 'Roteiro', 5, 'Falas e cenas')}
+    ${area('legenda', 'Legenda', 4, 'Texto da publicação')}`;
+}
+
+function camposLer(d) {
+  const texto = (campo, nome) => d[campo] ? `<div><h3>${nome}</h3><p class="texto">${esc(d[campo])}</p></div>` : '';
+  const curto = (nome, valor) => valor ? `<div><h3>${nome}</h3><p>${esc(valor)}</p></div>` : '';
+  return `${texto('descricao', 'Descrição')}${texto('legenda', 'Legenda')}${texto('roteiro', 'Roteiro')}
+    ${d.etapa === 'aprovar' ? '' : blocoLinks(d, 'materiais', 'Ver material', false)}${blocoLinks(d, 'referencias', 'Ver referência', false)}
+    <div class="dupla">${curto('Rede', d.rede)}${curto('Formato', d.formato)}${curto('Publicação', d.publicacao && dataCurta(d.publicacao))}${curto('Responsável', d.responsavel || 'Marketing')}</div>`;
+}
+
+function acoes(d) {
+  const b = (acao, nome, classe = '') => `<button type="button" class="botao ${classe}" data-acao="${acao}">${nome}</button>`;
+  if (quem === 'Hugo') return d.etapa === 'aprovar' ? `<div class="botoes">${b('aprovar', 'Aprovar', 'verde')}${b('ajuste', 'Pedir ajuste', 'claro')}</div>` : '';
+  return {
+    pedidos: `<div class="botoes">${b('producao', 'Começar produção')}</div>`,
+    producao: `<div class="botoes">${b('enviar', 'Enviar para aprovação')}${b('pedidos', 'Voltar para Pedidos', 'claro')}</div>`,
+    aprovar: `<p>Esperando o Hugo aprovar.</p><div class="botoes">${b('producao', 'Voltar para produção', 'claro')}</div>`,
+    finalizados: `<div class="botoes">${b('producao', 'Voltar para produção', 'claro')}</div>`,
+  }[d.etapa];
+}
+
+function desenharCartao() {
+  const d = aberto, s = situacao(d), edita = quem === 'Marketing', pe = acoes(d);
+  const rolagem = jc.querySelector('.campos')?.scrollTop || 0;
+  // O que está sendo escrito e ainda não foi enviado não se perde ao redesenhar
+  const pendente = [...jc.querySelectorAll('[data-tipo], #c-comentario')].map(e => [e.id, e.value]);
+  const m = d.materiais || [];
+  jc.innerHTML = `
+    <div class="cabeca"><h2 id="cartao-titulo" tabindex="-1">${esc(d.titulo)}</h2>
+      <button type="button" class="fechar" data-acao="fechar" aria-label="Fechar">${xis}</button></div>
+    <div class="campos">
+      <div class="linha"><span class="etapa">${colunas.find(c => c.id === d.etapa).nome}</span>
+        <span class="${['perto', 'atrasado'].includes(s.tipo) ? 'selo ' : ''}${s.tipo}">${relogio}${s.texto}</span>
+        ${d.urgente ? '<span class="selo urgente">Urgente</span>' : ''}
+        ${d.pedidoPor ? `<span>Pedido por ${esc(d.pedidoPor)}</span>` : ''}</div>
+      ${d.etapa === 'aprovar' ? `<div class="destaque">${m.map((u, i) => abre(u, `${seta}Ver material${m.length > 1 ? ' ' + (i + 1) : ''}`, 'botao')).join('')}</div>` : ''}
+      ${edita ? camposEditar(d) : camposLer(d)}
+      <div class="campo"><h3>Comentários</h3>
+        <ul class="falas">${(d.comentarios || []).map(c => `<li${c.autor === quem ? ' class="minha"' : ''}><small>${esc(c.autor)}, ${quando(c.quando)}${c.ajuste ? ' <span class="marca">Pediu ajuste</span>' : ''}</small><span class="texto">${esc(c.texto)}</span></li>`).join('')}</ul>
+        <div class="somar"><textarea id="c-comentario" rows="1" maxlength="1000" aria-label="Escrever comentário" placeholder="Escreva aqui"></textarea><button type="button" class="botao claro" data-acao="comentar">Enviar</button></div></div>
+      ${edita ? '<button type="button" class="discreto" data-acao="excluir">Excluir demanda</button>' : ''}
+    </div>
+    ${pe ? `<div class="pe">${pe}</div>` : ''}`;
+  for (const [id, v] of pendente) if ($(id)) $(id).value = v;
+  jc.querySelector('.campos').scrollTop = rolagem;
+}
+
+function abrirCartao(id) {
+  aberto = demandas.find(d => d.id === id);
+  jc.innerHTML = '';
+  desenharCartao();
+  jc.showModal();
+  $('cartao-titulo').focus();
+}
+
+// Cada campo é guardado assim que muda
+function guardar(e) {
+  const campo = e.dataset.campo;
+  if (!campo) return;
+  const v = e.value, d = aberto;
+  if (campo === 'prazo' || campo === 'publicacao') d[campo] = v ? lerData(v) : undefined;
+  else if (campo === 'prioridade') d.urgente = v === 'Urgente';
+  else if (campo === 'titulo') { if (v.trim()) d.titulo = v.trim().replace(/\s+/g, ' '); }
+  else d[campo] = v;
+  banco.mudar(d, campo === 'prioridade' ? 'urgente' : campo);
+}
+jc.addEventListener('input', e => {
+  guardar(e.target);
+  if (e.target.dataset.tipo) avisoLink(e.target.dataset.tipo, '');
+});
+jc.addEventListener('change', e => {
+  const { campo } = e.target.dataset;
+  if (!campo) return;
+  if (campo === 'rede' && aberto.formato && !formatosDa(aberto.rede).includes(aberto.formato)) { aberto.formato = ''; banco.mudar(aberto, 'formato'); }
+  if (campo === 'titulo') { e.target.value = aberto.titulo; $('cartao-titulo').textContent = aberto.titulo; }
+  if (['prazo', 'prioridade', 'rede'].includes(campo)) { desenharCartao(); $('c-' + campo).focus({ preventScroll: true }); }
+  desenhar();
+});
+jc.addEventListener('close', () => {
+  if (jc.open) return; // outro cartão já foi aberto
+  const id = aberto?.id;
+  aberto = null;
+  desenhar();
+  $('quadro').querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true });
+});
+
+function avisoLink(tipo, texto) {
+  $('erro-c-' + tipo).textContent = texto;
+  texto ? $('c-' + tipo).setAttribute('aria-invalid', 'true') : $('c-' + tipo).removeAttribute('aria-invalid');
+}
+function somarLink(tipo) {
+  const c = $('c-' + tipo), url = linkDoDrive(c.value.trim());
+  if (!url) { avisoLink(tipo, 'Use um link do Google Drive. Ele começa com drive.google.com ou docs.google.com.'); c.focus(); return false; }
+  if (!(aberto[tipo] ||= []).includes(url)) aberto[tipo].push(url);
+  banco.mudar(aberto, tipo);
+  c.value = '';
+  desenharCartao();
+  return true;
+}
+function comentar(texto, ajuste) {
+  (aberto.comentarios ||= []).push({ autor: quem, texto, quando: new Date(), ajuste });
+}
+
+const fazer = {
+  fechar: () => jc.close(),
+  async copiar() {
+    const b = jc.querySelector('[data-acao=copiar]');
+    try { await navigator.clipboard.writeText($('c-legenda').value); b.textContent = 'Legenda copiada'; }
+    catch { $('c-legenda').select(); b.textContent = 'Texto selecionado, agora é só copiar'; }
+  },
+  comentar() {
+    const t = $('c-comentario').value.trim();
+    if (!t) return $('c-comentario').focus();
+    comentar(t);
+    banco.comentar(aberto, t);
+    $('c-comentario').value = '';
+    desenharCartao();
+    $('c-comentario').scrollIntoView({ block: 'nearest' });
+  },
+  async enviar() {
+    // Se o link foi colado mas ainda não incluído, inclui agora
+    if ($('c-materiais').value.trim() && !somarLink('materiais')) return;
+    if (!aberto.materiais?.length) {
+      avisoLink('materiais', 'Para enviar, coloque aqui o link do material no Google Drive.');
+      $('c-materiais').scrollIntoView({ block: 'center' });
+      return $('c-materiais').focus({ preventScroll: true });
+    }
+    if (await mover(aberto.id, 'aprovar')) jc.close();
+  },
+  async producao() { if (await mover(aberto.id, 'producao')) jc.close(); },
+  async pedidos() { if (await mover(aberto.id, 'pedidos')) jc.close(); },
+  aprovar() {
+    const d = aberto;
+    d.etapa = 'finalizados';
+    d.aprovadoEm = emDias(0);
+    const pronto = banco.aprovar(d);
+    jc.close();
+    recado('Aprovado!', async () => { await pronto; d.etapa = 'aprovar'; delete d.aprovadoEm; desenhar(); banco.desfazer(d); });
+  },
+  async ajuste() {
+    const t = await perguntar({ titulo: 'O que precisa mudar?', texto: 'O marketing vai receber o seu comentário.', sim: 'Pedir ajuste', campo: 'Escreva o que precisa mudar.' });
+    if (!t) return;
+    comentar(t, true);
+    banco.ajuste(aberto, t);
+    aberto.etapa = 'producao';
+    jc.close();
+    recado('Ajuste pedido. A demanda voltou para Em produção.');
+  },
+  async excluir() {
+    if (!await perguntar({ titulo: 'Excluir esta demanda?', texto: 'Ela sai do quadro com os comentários. Os arquivos no Drive continuam lá.', sim: 'Excluir', perigo: true })) return;
+    banco.excluir(aberto);
+    demandas.splice(demandas.indexOf(aberto), 1);
+    jc.close();
+    recado('Demanda excluída.');
+  },
+};
+jc.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.acao) fazer[b.dataset.acao]();
+  else if (b.dataset.somar) somarLink(b.dataset.somar);
+  else if (b.dataset.tirar) {
+    const { tirar, i } = b.dataset;
+    if (tirar === 'materiais' && aberto.etapa === 'aprovar' && aberto.materiais.length === 1) return avisoLink('materiais', 'Inclua outro link antes de tirar este, porque o Hugo está aprovando.');
+    aberto[tirar].splice(+i, 1);
+    banco.mudar(aberto, tirar);
+    desenharCartao();
+  }
+});
+jc.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (e.target.dataset.tipo) { e.preventDefault(); somarLink(e.target.dataset.tipo); }
+  if (e.target.id === 'c-titulo') e.preventDefault();
+});
+
+// Só para teste: trocar de pessoa até existir o login
+$('teste').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  quem = b.dataset.quem;
+  for (const x of $('teste').querySelectorAll('button')) x.setAttribute('aria-pressed', x === b);
+  desenhar();
+  if (quem === 'Hugo') $('aba-aprovar').click();
+});

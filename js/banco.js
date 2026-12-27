@@ -1,0 +1,122 @@
+// Conversa com o banco de dados. Sem banco (modo de teste), só mexe nos exemplos em memória.
+const sb = BANCO && supabase.createClient(BANCO.url, BANCO.chave);
+
+const DATAS_DEMANDA = ['prazo', 'publicacao', 'aprovadoEm'];
+const COLUNA = { aprovadoEm: 'aprovado_em', pedidoPor: 'pedido_por' };
+const CAMPO = { aprovado_em: 'aprovadoEm', pedido_por: 'pedidoPor' };
+const limpo = v => v === '' || v === undefined ? null : v;
+
+function paraBanco(obj, campos, datasDe) {
+  return Object.fromEntries(campos.map(c => [COLUNA[c] || c, datasDe.includes(c) ? limpo(paraCampo(obj[c])) : limpo(obj[c])]));
+}
+function doBanco(linha, datasDe) {
+  return Object.fromEntries(Object.entries(linha).map(([c, v]) => {
+    const campo = CAMPO[c] || c;
+    return [campo, v === null ? undefined : datasDe.includes(campo) ? lerData(v) : v];
+  }));
+}
+
+// Faz a chamada; se falhar, avisa e volta ao que está guardado de verdade
+async function chamar(pedido) {
+  let r;
+  try { r = await pedido; } catch (e) { r = { error: e }; }
+  if (!r.error) return r;
+  console.error(r.error);
+  recado(r.error.code === 'P0001' ? r.error.message : 'Não foi possível salvar. Confira a internet e tente de novo.');
+  carregar();
+  return null;
+}
+
+// Campos alterados esperam meio segundo e vão juntos
+const pendentes = new Map(), enviando = new Map();
+let relogioSalvar;
+async function salvarPendentes() {
+  clearTimeout(relogioSalvar);
+  const lote = [...pendentes];
+  pendentes.clear();
+  for (const [d, campos] of lote) enviando.set(d, campos);
+  let ok = true;
+  for (const [d, campos] of lote) {
+    const r = await chamar(sb.from('demandas').update(paraBanco(d, [...campos], DATAS_DEMANDA)).eq('id', d.id).select('id'));
+    enviando.delete(d);
+    if (!r) ok = false;
+    else if (!r.data.length) { ok = false; recado('Esta demanda foi excluída.'); carregar(); }
+  }
+  return ok;
+}
+
+const banco = {
+  mudar(d, ...campos) {
+    if (!sb) return;
+    pendentes.set(d, new Set([...(pendentes.get(d) || []), ...campos]));
+    clearTimeout(relogioSalvar);
+    relogioSalvar = setTimeout(salvarPendentes, 500);
+  },
+  async criar(d) {
+    if (!sb) {
+      d.id = Math.max(0, ...demandas.map(x => x.id)) + 1;
+      demandas.push(d);
+      return d;
+    }
+    const campos = ['titulo', 'prazo', 'publicacao', 'urgente', 'rede', 'formato', 'referencias', 'lembrete'];
+    const r = await chamar(sb.from('demandas').insert(paraBanco(d, campos, DATAS_DEMANDA)).select().single());
+    if (!r) return null;
+    const ja = demandas.find(x => x.id === r.data.id);
+    if (ja) return ja;
+    const nova = { ...doBanco(r.data, DATAS_DEMANDA), comentarios: [] };
+    demandas.push(nova);
+    return nova;
+  },
+  comentar: (d, texto) => sb && chamar(sb.from('comentarios').insert({ demanda_id: d.id, texto })),
+  aprovar: d => sb && chamar(sb.rpc('aprovar', { demanda: d.id })),
+  desfazer: d => sb && chamar(sb.rpc('desfazer_aprovacao', { demanda: d.id })),
+  ajuste: (d, texto) => sb && chamar(sb.rpc('pedir_ajuste', { demanda: d.id, comentario: texto })),
+  excluir(d) { pendentes.delete(d); return sb && chamar(sb.from('demandas').delete().eq('id', d.id)); },
+  async salvarData(ev) {
+    if (!sb) { if (!ev.id) datas.push({ ...ev, id: Math.max(0, ...datas.map(x => x.id)) + 1 }); return; }
+    const linha = paraBanco(ev, ['tipo', 'nome', 'data', 'fim', 'anual', 'regra', 'antes', 'visto'], ['data', 'fim']);
+    linha.anual = !!linha.anual;
+    if (await chamar(ev.id ? sb.from('datas').update(linha).eq('id', ev.id) : sb.from('datas').insert(linha))) await carregar();
+  },
+  excluirData: ev => sb && chamar(sb.from('datas').delete().eq('id', ev.id)),
+};
+
+// Busca tudo. Mantém o cartão aberto e o que ainda está sendo salvo.
+let buscando = null, buscarDeNovo = false;
+function carregar() {
+  if (!sb) return Promise.resolve(true);
+  if (buscando) { buscarDeNovo = true; return buscando; }
+  buscando = buscar().catch(e => { console.error(e); return false; }).finally(() => {
+    buscando = null;
+    if (buscarDeNovo) { buscarDeNovo = false; carregar(); }
+  });
+  return buscando;
+}
+async function todas(tabela) {
+  // O banco devolve no máximo 1000 linhas por vez
+  const linhas = [];
+  for (;;) {
+    const { data, error } = await sb.from(tabela).select().order('id').range(linhas.length, linhas.length + 999);
+    if (error) throw error;
+    linhas.push(...data);
+    if (data.length < 1000) return linhas;
+  }
+}
+async function buscar() {
+  const [ds, cs, es] = await Promise.all([todas('demandas'), todas('comentarios'), todas('datas')]);
+  const antes = new Map(demandas.map(d => [d.id, d]));
+  const falas = new Map();
+  for (const c of cs) falas.set(c.demanda_id, [...(falas.get(c.demanda_id) || []), { ...c, quando: new Date(c.quando) }]);
+  demandas.splice(0, demandas.length, ...ds.map(l => {
+    const novo = { ...doBanco(l, DATAS_DEMANDA), comentarios: falas.get(l.id) || [] };
+    const velho = antes.get(l.id);
+    if (!velho) return novo;
+    for (const c of [...(pendentes.get(velho) || []), ...(enviando.get(velho) || [])]) delete novo[c];
+    return Object.assign(velho, novo);
+  }));
+  datas.splice(0, datas.length, ...es.map(l => doBanco(l, ['data', 'fim'])));
+  desenhar();
+  if (aberto && !demandas.includes(aberto)) { jc.close(); recado('Esta demanda foi excluída.'); }
+  else if (aberto && !jc.querySelector('.campos [data-campo]:focus')) desenharCartao();
+  return true;
+}
