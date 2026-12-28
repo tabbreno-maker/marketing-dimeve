@@ -92,7 +92,7 @@ function desenharCartao() {
       ${edita ? camposEditar(d) : camposLer(d)}
       <div class="campo"><h3>Comentários</h3>
         <ul class="falas">${(d.comentarios || []).filter(c => !c.do_pedido).map(c => `<li${c.autor === quem ? ' class="minha"' : ''}><small>${esc(c.autor)}, ${quando(c.quando)}${c.ajuste ? ' <span class="marca">Pediu ajuste</span>' : ''}</small>${c.texto ? `<span class="texto">${esc(c.texto)}</span>` : ''}${c.audio ? lugarDoAudio(c) : ''}</li>`).join('')}</ul>
-        <div class="somar"><textarea id="c-comentario" rows="1" maxlength="1000" aria-label="Escrever comentário" placeholder="Escreva aqui"></textarea><button type="button" class="botao claro" data-acao="comentar">Enviar</button></div><div id="gravar-cartao"></div></div>
+        <div class="com-mic tres" id="gravar-cartao"><textarea id="c-comentario" rows="1" maxlength="1000" aria-label="Escrever comentário" placeholder="Escreva"></textarea><button type="button" class="botao claro" data-acao="comentar">Enviar</button></div></div>
       ${edita ? '<button type="button" class="discreto" data-acao="excluir">Excluir demanda</button>' : ''}
     </div>
     ${pe ? `<div class="pe">${pe}</div>` : ''}`;

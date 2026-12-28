@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="versao" content="089dbad41f">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://dhaxahoahcropsiirgbn.supabase.co wss://dhaxahoahcropsiirgbn.supabase.co; img-src 'self' data:; media-src 'self' blob: https://dhaxahoahcropsiirgbn.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
@@ -13,7 +14,7 @@
 <link rel="icon" href="img/icone-192.png">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 <meta name="apple-mobile-web-app-title" content="Dimeve">
-<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/estilo.css?v=089dbad41f">
 </head>
 <body class="sem-acesso">
 <section id="entrar" hidden>
@@ -164,10 +165,9 @@
     <div class="campos">
       <div class="campo">
         <label for="campo-titulo">O que precisa?</label>
-        <textarea id="campo-titulo" name="titulo" rows="2" maxlength="140" required aria-describedby="erro-titulo" placeholder="Ex.: preciso de um vídeo da entrega"></textarea>
+        <div class="com-mic" id="gravar-nova"><textarea id="campo-titulo" name="titulo" rows="3" maxlength="3000" aria-describedby="erro-titulo" placeholder="Escreva ou toque no microfone"></textarea></div>
         <p class="erro" id="erro-titulo"></p>
       </div>
-      <div class="campo"><h3>Explique por áudio</h3><div id="gravar-nova"></div></div>
       <div class="campo">
         <label for="campo-responsavel">Para quem é o pedido?</label>
         <select id="campo-responsavel" name="responsavel"></select>
@@ -206,18 +206,20 @@
     <div class="pe"><button class="botao" id="enviar-nova">Criar demanda</button></div>
   </form>
 </dialog>
+<button type="button" id="atualizar" class="botao" hidden>Atualizar o aplicativo</button>
 <div id="recado" role="status" aria-live="polite"></div>
 
-<script src="js/exemplos.js"></script>
-<script src="js/config.js"></script>
-<script src="js/vendor/supabase.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/app.js"></script>
-<script src="js/banco.js"></script>
-<script src="js/cartao.js"></script>
-<script src="js/calendario.js"></script>
-<script src="js/finalizados.js"></script>
-<script src="js/avisos.js"></script>
-<script src="js/acesso.js"></script>
+<script src="js/exemplos.js?v=089dbad41f"></script>
+<script src="js/config.js?v=089dbad41f"></script>
+<script src="js/vendor/supabase.js?v=089dbad41f"></script>
+<script src="js/audio.js?v=089dbad41f"></script>
+<script src="js/app.js?v=089dbad41f"></script>
+<script src="js/banco.js?v=089dbad41f"></script>
+<script src="js/cartao.js?v=089dbad41f"></script>
+<script src="js/calendario.js?v=089dbad41f"></script>
+<script src="js/finalizados.js?v=089dbad41f"></script>
+<script src="js/avisos.js?v=089dbad41f"></script>
+<script src="js/acesso.js?v=089dbad41f"></script>
+<script src="js/versao.js?v=089dbad41f"></script>
 </body>
 </html>

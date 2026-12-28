@@ -36,8 +36,9 @@ function criarGravador(aoEnviar) {
     desenha: () => desenha(),
   };
   function desenha() {
+    el.classList.toggle('ativo', estado !== 'parado' || !!aviso);
     el.innerHTML = {
-      parado: `<button type="button" class="botao claro" data-gravar="comecar">${microfone}Gravar áudio</button>`,
+      parado: `<button type="button" class="botao claro" data-gravar="comecar" aria-label="Gravar áudio">${microfone}</button>`,
       pedindo: '<p>Permita o uso do microfone.</p>',
       gravando: `<p class="gravando"><i></i>Gravando <b>0:00</b> de ${minutos(MAX_SEGUNDOS)}</p><button type="button" class="botao perigo" data-gravar="parar">Parar</button>`,
       pronto: `<div class="ouvir"></div><div class="botoes">${aoEnviar ? '<button type="button" class="botao" data-gravar="enviar">Enviar áudio</button>' : ''}<button type="button" class="botao claro" data-gravar="apagar">Apagar áudio</button></div>`,

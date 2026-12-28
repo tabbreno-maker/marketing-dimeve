@@ -58,7 +58,7 @@ const banco = {
       demandas.push(d);
       return d;
     }
-    const campos = ['titulo', 'prazo', 'publicacao', 'urgente', 'redes', 'formato', 'responsavel', 'referencias', 'lembrete'];
+    const campos = ['titulo', 'descricao', 'prazo', 'publicacao', 'urgente', 'redes', 'formato', 'responsavel', 'referencias', 'lembrete'];
     const r = await chamar(sb.from('demandas').insert(paraBanco(d, campos, DATAS_DEMANDA)).select().single());
     if (!r) return null;
     const ja = demandas.find(x => x.id === r.data.id);

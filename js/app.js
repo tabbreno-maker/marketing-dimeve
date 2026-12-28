@@ -208,6 +208,7 @@ function mostrarOutro() {
 form.formato.addEventListener('change', () => { mostrarOutro(); if (form.formato.value === 'Outro') form.outro.focus(); });
 const gravadorNova = criarGravador();
 $('gravar-nova').append(gravadorNova.el);
+gravadorNova.el.addEventListener('click', () => erro('titulo', ''));
 function limparNova() { form.reset(); mostrarOutro(); gravadorNova.apagar(); }
 form.responsavel.innerHTML = RESPONSAVEIS.map(r => `<option value="${r}">${r}</option>`).join('');
 
@@ -228,7 +229,6 @@ function erro(campo, texto) {
   return texto ? form[campo] : null;
 }
 for (const c of ['titulo', 'prazo', 'referencia', 'outro']) form[c].addEventListener('input', () => erro(c, ''));
-form.titulo.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
 
 $('nova').addEventListener('click', () => {
   const h = new Date();
@@ -257,22 +257,25 @@ $('form-janela').addEventListener('close', () => {
 
 form.addEventListener('submit', async e => {
   e.preventDefault();
-  const titulo = form.titulo.value.trim().replace(/\s+/g, ' ');
+  await gravadorNova.parar();
+  const audio = gravadorNova.gravado, pedido = form.titulo.value.trim();
+  // Texto longo: o começo vira o título, e o texto inteiro vai para a descrição
+  const linha = pedido.replace(/\s+/g, ' ');
+  const titulo = linha.length > 90 ? linha.slice(0, 90).replace(/\s+\S*$/, '') + '...' : linha || (audio ? `Pedido por áudio de ${quem}` : '');
+  const descricao = linha.length > 90 ? pedido : undefined;
   const prazo = form.prazo.value ? lerData(form.prazo.value) : undefined;
   const texto = form.referencia.value.trim();
   const referencia = texto ? linkDoDrive(texto) : undefined;
   const outro = form.outro.value.trim().replace(/\s+/g, ' ');
   const errado = [
-    erro('titulo', titulo ? '' : 'Escreva o que você precisa.'),
+    erro('titulo', titulo ? '' : 'Escreva ou grave o que você precisa.'),
     erro('prazo', form.prazo.validity.badInput ? 'Complete a data.' : prazo && diasAte(prazo) < 0 ? 'Escolha hoje ou um dia futuro.' : ''),
     erro('outro', form.formato.value === 'Outro' && !outro ? 'Escreva o que é.' : ''),
     erro('referencia', referencia === null ? 'Use um link do Google Drive. Ele começa com drive.google.com ou docs.google.com.' : ''),
   ].find(Boolean);
   if (errado) return errado.focus();
   $('enviar-nova').disabled = true;
-  await gravadorNova.parar();
-  const audio = gravadorNova.gravado;
-  const nova = await banco.criar({ etapa: 'pedidos', titulo, prazo, urgente: form.prioridade.value === 'urgente', redes: [...form.querySelectorAll('[name=rede]:checked')].map(c => c.value), formato: form.formato.value === 'Outro' ? outro : form.formato.value, responsavel: form.responsavel.value, referencias: referencia ? [referencia] : [], pedidoPor: quem, ...preparo });
+  const nova = await banco.criar({ etapa: 'pedidos', titulo, descricao, prazo, urgente: form.prioridade.value === 'urgente', redes: [...form.querySelectorAll('[name=rede]:checked')].map(c => c.value), formato: form.formato.value === 'Outro' ? outro : form.formato.value, responsavel: form.responsavel.value, referencias: referencia ? [referencia] : [], pedidoPor: quem, ...preparo });
   if (!nova) { $('enviar-nova').disabled = false; return erro('titulo', 'Não foi possível criar. Confira a internet e tente de novo.'); }
   let semAudio = false;
   if (audio) {
