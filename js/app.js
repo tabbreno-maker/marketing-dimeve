@@ -11,6 +11,7 @@ const colunas = [
 // Símbolos oficiais das redes (Simple Icons)
 const redes = {
   Instagram: 'M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077',
+  Shorts: 'm18.931 9.99-1.441-.601 1.717-.913a4.48 4.48 0 0 0 1.874-6.078 4.506 4.506 0 0 0-6.09-1.874L4.792 5.929a4.504 4.504 0 0 0-2.402 4.193 4.521 4.521 0 0 0 2.666 3.904c.036.012 1.442.6 1.442.6l-1.706.901a4.51 4.51 0 0 0-2.369 3.967A4.528 4.528 0 0 0 6.93 24c.725 0 1.437-.174 2.08-.508l10.21-5.406a4.494 4.494 0 0 0 2.39-4.192 4.525 4.525 0 0 0-2.678-3.904ZM9.597 15.19V8.824l6.007 3.184z',
   TikTok: 'M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z',
   YouTube: 'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z',
 };
@@ -19,7 +20,7 @@ const balao = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4a1 1 
 
 // Breno e Adriele produzem e organizam. Hugo e Maísa aprovam. Todos pedem.
 const EQUIPE = ['Breno', 'Adriele'], SUPERVISAO = ['Hugo', 'Maísa'];
-const RESPONSAVEIS = ['Marketing', ...EQUIPE, ...SUPERVISAO];
+const RESPONSAVEIS = ['Marketing', 'Adriele', 'Breno', 'Hugo', 'Maísa'];
 const daEquipe = () => EQUIPE.includes(quem);
 // Pedido de material feito a Hugo ou Maísa: finaliza quando o material chega
 const esperaMaterial = d => SUPERVISAO.includes(d.responsavel) && ['pedidos', 'producao'].includes(d.etapa);
@@ -44,6 +45,8 @@ const visiveis = etapa => demandas
   .filter(d => d.etapa === etapa && (etapa !== 'finalizados' || diasAte(d.aprovadoEm) >= -30))
   .sort((a, b) => etapa === 'finalizados' ? b.aprovadoEm - a.aprovadoEm : (a.prazo || Infinity) - (b.prazo || Infinity));
 
+const ondeSai = d => d.redes?.length || d.formato ? `<span class="rede">${(d.redes || []).map(r => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${redes[r]}"/></svg>`).join('')}${d.redes?.length > 1 ? `<span class="so-leitor">${esc(d.redes.join(', '))}</span>${esc(d.formato || '')}` : esc([...(d.redes || []), d.formato].filter(Boolean).join(', '))}</span>` : '';
+
 function cartao(d) {
   const s = situacao(d);
   return `<li><button type="button" class="cartao" data-id="${d.id}" draggable="${daEquipe() && d.etapa !== 'finalizados'}">
@@ -53,8 +56,8 @@ function cartao(d) {
       ${d.urgente ? '<span class="selo urgente">Urgente</span>' : ''}
       ${d.etapa !== 'finalizados' && d.responsavel && d.responsavel !== 'Marketing' ? `<span class="pessoa${d.responsavel === quem ? ' eu' : ''}">${d.responsavel === quem ? 'Para você' : `Com ${esc(d.responsavel)}`}</span>` : ''}
     </span>
-    ${d.rede || d.formato || d.comentarios?.length ? `<span class="linha">
-      ${d.rede ? `<span class="rede"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${redes[d.rede] || ''}"/></svg>${esc(d.rede)}${d.formato ? `, ${esc(d.formato)}` : ''}</span>` : d.formato ? `<span>${esc(d.formato)}</span>` : ''}
+    ${d.redes?.length || d.formato || d.comentarios?.length ? `<span class="linha">
+      ${ondeSai(d)}
       ${d.comentarios?.length ? `<span aria-label="Comentários: ${d.comentarios.length}">${balao}${d.comentarios.length}</span>` : ''}
     </span>` : ''}
   </button></li>`;
@@ -112,7 +115,7 @@ function recado(texto, desfazer) {
 }
 
 // Janela de pergunta. Devolve true, o texto escrito, ou null se a pessoa desistir.
-function perguntar({ titulo, texto, sim, nao = 'Cancelar', campo, perigo }) {
+function perguntar({ titulo, texto, sim, nao = 'Cancelar', campo, perigo, inicial = '' }) {
   const j = $('janela');
   $('janela-titulo').textContent = titulo;
   $('janela-texto').textContent = texto;
@@ -122,6 +125,7 @@ function perguntar({ titulo, texto, sim, nao = 'Cancelar', campo, perigo }) {
   $('janela-campo').hidden = !campo;
   $('janela-erro').textContent = $('janela-campo').value = '';
   $('janela-campo').removeAttribute('aria-invalid');
+  $('janela-campo').value = inicial;
   j.returnValue = '';
   j.showModal();
   if (campo) $('janela-campo').focus();
@@ -191,24 +195,21 @@ $('quadro').addEventListener('click', e => {
   if (c) abrirCartao(+c.dataset.id);
 });
 // Nova demanda
-const formatos = {
-  Instagram: ['Reels', 'Carrossel', 'Post', 'Story'],
-  TikTok: ['Vídeo curto', 'Carrossel'],
-  YouTube: ['Vídeo', 'Shorts', 'Capa'],
-};
-const formatosDa = rede => [...(formatos[rede] || new Set(Object.values(formatos).flat())), 'Outro'];
+const FORMATOS = ['Card', 'Carrossel', 'Foto', 'Post', 'Story', 'Vídeo'];
+const opcoesFormato = valor => ['', ...FORMATOS, 'Outro'].map(f => `<option value="${f}"${f === valor ? ' selected' : ''}>${f || 'A definir'}</option>`).join('');
+const botoesRede = (marcadas, id) => Object.keys(redes).map(r => `<label><input type="checkbox" id="${id}-${r}" name="${id}" value="${r}"${marcadas.includes(r) ? ' checked' : ''}><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${redes[r]}"/></svg>${r}</span></label>`).join('');
 const form = $('form-nova');
-$('opcoes-rede').innerHTML = [...Object.keys(redes), ''].map(r => `<label><input type="radio" id="rede-${r || 'definir'}" name="rede" value="${r}"${r ? '' : ' checked'}><span>${r ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${redes[r]}"/></svg>${r}` : 'A definir'}</span></label>`).join('');
-
-function listarFormatos() {
-  const antes = form.formato.value;
-  const lista = formatosDa(form.rede.value);
-  form.formato.innerHTML = '<option value="">A definir</option>' + lista.map(f => `<option>${f}</option>`).join('');
-  form.formato.value = lista.includes(antes) ? antes : '';
+$('opcoes-rede').innerHTML = botoesRede([], 'rede');
+form.formato.innerHTML = opcoesFormato('');
+function mostrarOutro() {
+  $('outro-campo').hidden = form.formato.value !== 'Outro';
+  if (form.formato.value !== 'Outro') erro('outro', '');
 }
-listarFormatos();
+form.formato.addEventListener('change', () => { mostrarOutro(); if (form.formato.value === 'Outro') form.outro.focus(); });
+const gravadorNova = criarGravador();
+$('gravar-nova').append(gravadorNova.el);
+function limparNova() { form.reset(); mostrarOutro(); gravadorNova.apagar(); }
 form.responsavel.innerHTML = RESPONSAVEIS.map(r => `<option value="${r}">${r}</option>`).join('');
-$('opcoes-rede').addEventListener('change', listarFormatos);
 
 // Aceita só links do Google Drive (e de Documentos, Planilhas e Apresentações do Google)
 function linkDoDrive(texto) {
@@ -226,7 +227,7 @@ function erro(campo, texto) {
   texto ? form[campo].setAttribute('aria-invalid', 'true') : form[campo].removeAttribute('aria-invalid');
   return texto ? form[campo] : null;
 }
-for (const c of ['titulo', 'prazo', 'referencia']) form[c].addEventListener('input', () => erro(c, ''));
+for (const c of ['titulo', 'prazo', 'referencia', 'outro']) form[c].addEventListener('input', () => erro(c, ''));
 form.titulo.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
 
 $('nova').addEventListener('click', () => {
@@ -239,6 +240,8 @@ $('nova').addEventListener('click', () => {
 $('fechar-nova').addEventListener('click', () => $('form-janela').close());
 // "Criar demanda" de um lembrete do calendário: já vem com título e datas
 let preparo = null;
+// Áudio de um pedido que não subiu: espera no cartão para tentar de novo
+let audioGuardado = null;
 function prepararDemanda(titulo, prazo, dados) {
   $('nova').click();
   preparo = dados;
@@ -246,10 +249,10 @@ function prepararDemanda(titulo, prazo, dados) {
   form.prazo.value = paraCampo(prazo);
 }
 $('form-janela').addEventListener('close', () => {
+  gravadorNova.parar();
   if (!preparo) return;
   preparo = null;
-  form.reset();
-  listarFormatos();
+  limparNova();
 });
 
 form.addEventListener('submit', async e => {
@@ -258,20 +261,30 @@ form.addEventListener('submit', async e => {
   const prazo = form.prazo.value ? lerData(form.prazo.value) : undefined;
   const texto = form.referencia.value.trim();
   const referencia = texto ? linkDoDrive(texto) : undefined;
+  const outro = form.outro.value.trim().replace(/\s+/g, ' ');
   const errado = [
     erro('titulo', titulo ? '' : 'Escreva o que você precisa.'),
     erro('prazo', form.prazo.validity.badInput ? 'Complete a data.' : prazo && diasAte(prazo) < 0 ? 'Escolha hoje ou um dia futuro.' : ''),
+    erro('outro', form.formato.value === 'Outro' && !outro ? 'Escreva o que é.' : ''),
     erro('referencia', referencia === null ? 'Use um link do Google Drive. Ele começa com drive.google.com ou docs.google.com.' : ''),
   ].find(Boolean);
   if (errado) return errado.focus();
   $('enviar-nova').disabled = true;
-  const nova = await banco.criar({ etapa: 'pedidos', titulo, prazo, urgente: form.prioridade.value === 'urgente', rede: form.rede.value, formato: form.formato.value, responsavel: form.responsavel.value, referencias: referencia ? [referencia] : [], pedidoPor: quem, ...preparo });
+  await gravadorNova.parar();
+  const audio = gravadorNova.gravado;
+  const nova = await banco.criar({ etapa: 'pedidos', titulo, prazo, urgente: form.prioridade.value === 'urgente', redes: [...form.querySelectorAll('[name=rede]:checked')].map(c => c.value), formato: form.formato.value === 'Outro' ? outro : form.formato.value, responsavel: form.responsavel.value, referencias: referencia ? [referencia] : [], pedidoPor: quem, ...preparo });
+  if (!nova) { $('enviar-nova').disabled = false; return erro('titulo', 'Não foi possível criar. Confira a internet e tente de novo.'); }
+  let semAudio = false;
+  if (audio) {
+    $('enviar-nova').textContent = 'Enviando áudio...';
+    semAudio = !await enviarAudio(nova, audio, true);
+    if (semAudio) audioGuardado = { id: nova.id, audio };
+    $('enviar-nova').textContent = 'Criar demanda';
+  }
   $('enviar-nova').disabled = false;
-  if (!nova) return erro('titulo', 'Não foi possível criar. Confira a internet e tente de novo.');
   const { id } = nova;
   preparo = null;
-  form.reset();
-  listarFormatos();
+  limparNova();
   $('form-janela').close();
   if (location.hash && location.hash !== '#inicio') location.hash = 'inicio';
   desenhar();
@@ -283,7 +296,7 @@ form.addEventListener('submit', async e => {
     c.focus({ preventScroll: true });
     setTimeout(() => c.classList.remove('novo'), 5000);
   }, 60);
-  recado('Demanda criada em Pedidos.');
+  recado(semAudio ? 'Demanda criada, mas o áudio não foi. Abra o cartão para enviar de novo.' : 'Demanda criada em Pedidos.');
 });
 
 // Se a página atualizar enquanto alguém escreve, o rascunho volta
@@ -291,7 +304,8 @@ const rascunho = () => Object.fromEntries(new FormData(form));
 window.claude?.hot?.snapshot?.(() => ({ rascunho: rascunho(), aberto: $('form-janela').open }));
 const voltar = d => {
   if (!d?.rascunho) return;
-  for (const [k, v] of Object.entries(d.rascunho)) if (form[k]) { form[k].value = v; if (k === 'rede') listarFormatos(); }
+  for (const [k, v] of Object.entries(d.rascunho)) if (form[k]) { if (k !== 'rede') form[k].value = v; }
+  mostrarOutro();
   if (d.aberto) $('form-janela').showModal();
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(voltar) : voltar(window.claude?.hot?.data);

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://dhaxahoahcropsiirgbn.supabase.co wss://dhaxahoahcropsiirgbn.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://dhaxahoahcropsiirgbn.supabase.co wss://dhaxahoahcropsiirgbn.supabase.co; img-src 'self' data:; media-src 'self' blob: https://dhaxahoahcropsiirgbn.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>Marketing Dimeve</title>
@@ -167,6 +167,7 @@
         <textarea id="campo-titulo" name="titulo" rows="2" maxlength="140" required aria-describedby="erro-titulo" placeholder="Ex.: preciso de um vídeo da entrega"></textarea>
         <p class="erro" id="erro-titulo"></p>
       </div>
+      <div class="campo"><h3>Explique por áudio</h3><div id="gravar-nova"></div></div>
       <div class="campo">
         <label for="campo-responsavel">Para quem é o pedido?</label>
         <select id="campo-responsavel" name="responsavel"></select>
@@ -184,12 +185,17 @@
         </div>
       </fieldset>
       <fieldset class="campo">
-        <legend>Rede social</legend>
+        <legend>Redes sociais</legend>
         <div class="opcoes" id="opcoes-rede"></div>
       </fieldset>
       <div class="campo">
         <label for="campo-formato">Formato</label>
         <select id="campo-formato" name="formato"></select>
+      </div>
+      <div class="campo" id="outro-campo" hidden>
+        <label for="campo-outro">O que é?</label>
+        <input id="campo-outro" name="outro" type="text" maxlength="60" aria-describedby="erro-outro" placeholder="Ex.: capa, banner">
+        <p class="erro" id="erro-outro"></p>
       </div>
       <div class="campo">
         <label for="campo-referencia">Link de referência</label>
@@ -205,6 +211,7 @@
 <script src="js/exemplos.js"></script>
 <script src="js/config.js"></script>
 <script src="js/vendor/supabase.js"></script>
+<script src="js/audio.js"></script>
 <script src="js/app.js"></script>
 <script src="js/banco.js"></script>
 <script src="js/cartao.js"></script>

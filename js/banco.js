@@ -58,7 +58,7 @@ const banco = {
       demandas.push(d);
       return d;
     }
-    const campos = ['titulo', 'prazo', 'publicacao', 'urgente', 'rede', 'formato', 'responsavel', 'referencias', 'lembrete'];
+    const campos = ['titulo', 'prazo', 'publicacao', 'urgente', 'redes', 'formato', 'responsavel', 'referencias', 'lembrete'];
     const r = await chamar(sb.from('demandas').insert(paraBanco(d, campos, DATAS_DEMANDA)).select().single());
     if (!r) return null;
     const ja = demandas.find(x => x.id === r.data.id);
@@ -122,6 +122,6 @@ async function buscar() {
   desenhar();
   buscarAvisos().catch(e => console.error(e));
   if (aberto && !demandas.includes(aberto)) { jc.close(); recado('Esta demanda foi excluída.'); }
-  else if (aberto && !jc.querySelector('.campos [data-campo]:focus')) desenharCartao();
+  else if (aberto && !jc.querySelector('.campos [data-campo]:focus, #c-outro:focus, #c-formato:focus')) desenharCartao();
   return true;
 }

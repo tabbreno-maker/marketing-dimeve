@@ -16,9 +16,9 @@ function desenharFinalizados() {
   // Cada palavra da busca precisa aparecer no título, nos textos, na rede ou no formato
   const palavras = semAcento($('busca').value).split(/\s+/).filter(Boolean);
   const achados = todos.filter(d => {
-    if (redeAntes && d.rede !== redeAntes) return false;
+    if (redeAntes && !d.redes?.includes(redeAntes)) return false;
     if (mesAntes && mesDe(d.aprovadoEm) !== mesAntes) return false;
-    const tudo = semAcento([d.titulo, d.descricao, d.legenda, d.roteiro, d.rede, d.formato].filter(Boolean).join(' '));
+    const tudo = semAcento([d.titulo, d.descricao, d.legenda, d.roteiro, ...(d.redes || []), d.formato].filter(Boolean).join(' '));
     return palavras.every(p => tudo.includes(p));
   });
   const filtrando = !!(palavras.length || redeAntes || mesAntes);
@@ -33,7 +33,7 @@ function desenharFinalizados() {
   $('prontos').innerHTML = [...grupos].map(([m, ds]) => `<section class="mes-pronto"><h2>${nomeMes(m)}</h2><ul class="lista">${ds.map(d => {
     const links = d.materiais || [];
     return `<li class="pronto"><button type="button" class="abrir" data-id="${d.id}"><strong>${esc(d.titulo)}</strong>
-      ${d.rede || d.formato ? `<span class="linha"><span class="rede">${d.rede ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${redes[d.rede] || ''}"/></svg>` : ''}${esc([d.rede, d.formato].filter(Boolean).join(', '))}</span></span>` : ''}
+      ${ondeSai(d) && `<span class="linha">${ondeSai(d)}</span>`}
       <span class="linha aprovado">${d.aprovadoPor ? `Aprovado por ${esc(d.aprovadoPor)}` : 'Entregue'} em ${dataCurta(d.aprovadoEm)}</span></button>
       <div class="materiais">${links.map((u, i) => abre(u, `${seta}Ver material${links.length > 1 ? ' ' + (i + 1) : ''}`, 'botao')).join('')}</div></li>`;
   }).join('')}</ul></section>`).join('') || `<p class="nada">${filtrando ? 'Nada encontrado. Tente outra palavra ou limpe os filtros.' : 'Quando uma demanda for aprovada, ela aparece aqui.'}</p>`;

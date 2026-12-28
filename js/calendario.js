@@ -28,7 +28,7 @@ function itensDo(d) {
     return n >= 0 && n <= duracao(e);
   }).map(e => ({ tipo: e.tipo, nome: e.nome, info: tipos[e.tipo][0], ev: e.id }));
   const posts = demandas.filter(x => x.publicacao && +x.publicacao === +d)
-    .map(x => ({ tipo: 'post', nome: x.titulo, info: [x.rede || 'Post', colunas.find(c => c.id === x.etapa).nome].join(', '), post: x.id }));
+    .map(x => ({ tipo: 'post', nome: x.titulo, info: [x.redes?.join(', ') || x.formato || 'Post', colunas.find(c => c.id === x.etapa).nome].join(', '), post: x.id }));
   return [...eventos, ...posts];
 }
 const alvo = i => i.post ? `data-post="${i.post}"` : `data-ev="${i.ev}"`;

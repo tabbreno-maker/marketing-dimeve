@@ -1,6 +1,12 @@
 // Janela de um cartão: detalhes, links, comentários e ações de cada etapa
 const jc = $('cartao');
 let aberto = null;
+const gravadorCartao = criarGravador(async a => {
+  const d = aberto;
+  const ok = await enviarAudio(d, a);
+  if (ok && aberto === d) desenharCartao();
+  return ok;
+});
 
 const seta = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>';
 const xis = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
@@ -33,9 +39,10 @@ function camposEditar(d) {
       <div class="campo"><label for="c-publicacao">Dia de publicar</label><input id="c-publicacao" type="date" data-campo="publicacao" value="${paraCampo(d.publicacao)}"></div>
       <div class="campo"><label for="c-responsavel">Quem vai fazer</label><select id="c-responsavel" data-campo="responsavel">${opcoes(RESPONSAVEIS, d.responsavel || 'Marketing')}</select></div>
       <div class="campo"><label for="c-prioridade">Prioridade do pedido</label><select id="c-prioridade" data-campo="prioridade">${opcoes(['Normal', 'Urgente'], d.urgente ? 'Urgente' : 'Normal')}</select></div>
-      <div class="campo"><label for="c-rede">Rede</label><select id="c-rede" data-campo="rede">${opcoes(Object.keys(redes), d.rede, 'A definir')}</select></div>
-      <div class="campo"><label for="c-formato">Formato</label><select id="c-formato" data-campo="formato">${opcoes([...new Set([...formatosDa(d.rede), ...(d.formato ? [d.formato] : [])])], d.formato, 'A definir')}</select></div>
     </div>
+    <fieldset class="campo"><legend>Redes sociais</legend><div class="opcoes" id="c-redes">${botoesRede(d.redes || [], 'c-rede')}</div></fieldset>
+    <div class="campo"><label for="c-formato">Formato</label><select id="c-formato">${opcoesFormato(FORMATOS.includes(d.formato) ? d.formato : d.formato ? 'Outro' : '')}</select></div>
+    <div class="campo" id="c-outro-campo"${d.formato && !FORMATOS.includes(d.formato) ? '' : ' hidden'}><label for="c-outro">O que é?</label><input id="c-outro" type="text" maxlength="60" aria-describedby="erro-c-outro" value="${d.formato && !FORMATOS.includes(d.formato) && d.formato !== 'Outro' ? esc(d.formato) : ''}"><p class="erro" id="erro-c-outro" role="alert"></p></div>
     ${blocoLinks(d, 'materiais', 'Ver material', true)}
     ${blocoLinks(d, 'referencias', 'Ver referência', true)}
     ${area('roteiro', 'Roteiro', 5, 'Falas e cenas')}
@@ -47,7 +54,7 @@ function camposLer(d) {
   const curto = (nome, valor) => valor ? `<div><h3>${nome}</h3><p>${esc(valor)}</p></div>` : '';
   return `${texto('descricao', 'Descrição')}${texto('legenda', 'Legenda')}${texto('roteiro', 'Roteiro')}
     ${d.etapa === 'aprovar' ? '' : blocoLinks(d, 'materiais', 'Ver material', false)}${blocoLinks(d, 'referencias', 'Ver referência', false)}
-    <div class="dupla">${curto('Rede', d.rede)}${curto('Formato', d.formato)}${curto('Dia de publicar', d.publicacao && dataCurta(d.publicacao))}${curto('Quem vai fazer', d.responsavel || 'Marketing')}</div>`;
+    <div class="dupla">${curto('Redes', d.redes?.join(', '))}${curto('Formato', d.formato)}${curto('Dia de publicar', d.publicacao && dataCurta(d.publicacao))}${curto('Quem vai fazer', d.responsavel || 'Marketing')}</div>`;
 }
 
 function acoes(d) {
@@ -79,15 +86,18 @@ function desenharCartao() {
         ${d.urgente ? '<span class="selo urgente">Urgente</span>' : ''}
         ${d.pedidoPor ? `<span>Pedido por ${esc(d.pedidoPor)}</span>` : ''}</div>
       ${d.etapa === 'aprovar' ? `<div class="destaque">${m.map((u, i) => abre(u, `${seta}Ver material${m.length > 1 ? ' ' + (i + 1) : ''}`, 'botao')).join('')}</div>` : ''}
+      ${(d.comentarios || []).filter(c => c.do_pedido).map(c => `<div class="campo destaque-pedido"><h3>Áudio do pedido</h3>${lugarDoAudio(c)}</div>`).join('')}
       ${!edita && esperaMaterial(d) ? `<div class="campo destaque-pedido"><label for="c-entrega">Link do material no Drive</label>
         <input id="c-entrega" type="url" inputmode="url" data-tipo="entrega" aria-describedby="erro-c-entrega" placeholder="Cole o link do Drive"><p class="erro" id="erro-c-entrega" role="alert"></p></div>` : ''}
       ${edita ? camposEditar(d) : camposLer(d)}
       <div class="campo"><h3>Comentários</h3>
-        <ul class="falas">${(d.comentarios || []).map(c => `<li${c.autor === quem ? ' class="minha"' : ''}><small>${esc(c.autor)}, ${quando(c.quando)}${c.ajuste ? ' <span class="marca">Pediu ajuste</span>' : ''}</small><span class="texto">${esc(c.texto)}</span></li>`).join('')}</ul>
-        <div class="somar"><textarea id="c-comentario" rows="1" maxlength="1000" aria-label="Escrever comentário" placeholder="Escreva aqui"></textarea><button type="button" class="botao claro" data-acao="comentar">Enviar</button></div></div>
+        <ul class="falas">${(d.comentarios || []).filter(c => !c.do_pedido).map(c => `<li${c.autor === quem ? ' class="minha"' : ''}><small>${esc(c.autor)}, ${quando(c.quando)}${c.ajuste ? ' <span class="marca">Pediu ajuste</span>' : ''}</small>${c.texto ? `<span class="texto">${esc(c.texto)}</span>` : ''}${c.audio ? lugarDoAudio(c) : ''}</li>`).join('')}</ul>
+        <div class="somar"><textarea id="c-comentario" rows="1" maxlength="1000" aria-label="Escrever comentário" placeholder="Escreva aqui"></textarea><button type="button" class="botao claro" data-acao="comentar">Enviar</button></div><div id="gravar-cartao"></div></div>
       ${edita ? '<button type="button" class="discreto" data-acao="excluir">Excluir demanda</button>' : ''}
     </div>
     ${pe ? `<div class="pe">${pe}</div>` : ''}`;
+  $('gravar-cartao').append(gravadorCartao.el);
+  colocarAudios(jc, d).catch(e => console.error(e));
   for (const [id, v] of pendente) if ($(id)) $(id).value = v;
   jc.querySelector('.campos').scrollTop = rolagem;
 }
@@ -95,6 +105,9 @@ function desenharCartao() {
 function abrirCartao(id) {
   aberto = demandas.find(d => d.id === id);
   jc.innerHTML = '';
+  soltarAudios();
+  gravadorCartao.apagar();
+  if (audioGuardado?.id === id) { gravadorCartao.receber(audioGuardado.audio); audioGuardado = null; }
   desenharCartao();
   jc.showModal();
   $('cartao-titulo').focus();
@@ -114,19 +127,36 @@ function guardar(e) {
 jc.addEventListener('input', e => {
   guardar(e.target);
   if (e.target.dataset.tipo) avisoLink(e.target.dataset.tipo, '');
+  if (e.target.id === 'c-outro') guardarFormato();
 });
+// "Outro" só é guardado depois de escrever o que é
+function guardarFormato() {
+  const outro = $('c-formato').value === 'Outro', t = $('c-outro').value.trim().replace(/\s+/g, ' ');
+  $('c-outro-campo').hidden = !outro;
+  $('erro-c-outro').textContent = outro && !t ? 'Escreva o que é.' : '';
+  if (outro && !t) return;
+  aberto.formato = outro ? t : $('c-formato').value;
+  banco.mudar(aberto, 'formato');
+}
 jc.addEventListener('change', e => {
+  if (e.target.id === 'c-formato') { guardarFormato(); if (e.target.value === 'Outro') $('c-outro').focus(); return desenhar(); }
+  if (e.target.name === 'c-rede') {
+    aberto.redes = [...jc.querySelectorAll('[name=c-rede]:checked')].map(c => c.value);
+    banco.mudar(aberto, 'redes');
+    return desenhar();
+  }
   const { campo } = e.target.dataset;
   if (!campo) return;
-  if (campo === 'rede' && aberto.formato && !formatosDa(aberto.rede).includes(aberto.formato)) { aberto.formato = ''; banco.mudar(aberto, 'formato'); }
   if (campo === 'titulo') { e.target.value = aberto.titulo; $('cartao-titulo').textContent = aberto.titulo; }
-  if (['prazo', 'prioridade', 'rede', 'responsavel'].includes(campo)) { desenharCartao(); $('c-' + campo).focus({ preventScroll: true }); }
+  if (['prazo', 'prioridade', 'responsavel'].includes(campo)) { desenharCartao(); $('c-' + campo).focus({ preventScroll: true }); }
   desenhar();
 });
 jc.addEventListener('close', () => {
   if (jc.open) return; // outro cartão já foi aberto
   const id = aberto?.id;
   aberto = null;
+  soltarAudios();
+  gravadorCartao.apagar();
   desenhar();
   $('quadro').querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true });
 });
@@ -160,7 +190,13 @@ function finalizarPedido(link, texto) {
 }
 
 const fazer = {
-  fechar: () => jc.close(),
+  async fechar() {
+    if (gravadorCartao.ocupado) {
+      await gravadorCartao.parar();
+      if (gravadorCartao.ocupado && !await perguntar({ titulo: 'Fechar sem enviar o áudio?', texto: 'O áudio que você gravou vai ser apagado.', sim: 'Apagar e fechar', nao: 'Voltar', perigo: true })) return;
+    }
+    jc.close();
+  },
   async copiar() {
     const b = jc.querySelector('[data-acao=copiar]');
     try { await navigator.clipboard.writeText($('c-legenda').value); b.textContent = 'Legenda copiada'; }
@@ -209,7 +245,9 @@ const fazer = {
     if (await perguntar({ titulo: 'O material já chegou?', texto: 'O pedido vai para Finalizados.', sim: 'Sim, chegou', nao: 'Ainda não' })) finalizarPedido(undefined, 'Pedido finalizado.');
   },
   async ajuste() {
-    const t = await perguntar({ titulo: 'O que precisa mudar?', texto: 'Breno e Adriele vão ver o seu comentário.', sim: 'Pedir ajuste', campo: 'Escreva o que precisa mudar.' });
+    // Quem acabou de explicar por áudio não precisa escrever tudo de novo
+    const ultimo = aberto.comentarios?.at(-1), falouAgora = ultimo?.audio && ultimo.autor === quem && Date.now() - ultimo.quando < 6e5;
+    const t = await perguntar({ titulo: 'O que precisa mudar?', texto: 'Breno e Adriele vão ver o seu comentário.', sim: 'Pedir ajuste', inicial: falouAgora ? 'Ouça o meu áudio.' : '', campo: 'Escreva o que precisa mudar.' });
     if (!t) return;
     comentar(t, true);
     banco.ajuste(aberto, t);
@@ -228,6 +266,7 @@ const fazer = {
 jc.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
+  if (b.dataset.gravar) return;
   if (b.dataset.acao) fazer[b.dataset.acao]();
   else if (b.dataset.somar) somarLink(b.dataset.somar);
   else if (b.dataset.tirar) {
@@ -238,6 +277,7 @@ jc.addEventListener('click', e => {
     desenharCartao();
   }
 });
+jc.addEventListener('cancel', e => { if (e.target === jc && gravadorCartao.ocupado) { e.preventDefault(); fazer.fechar(); } });
 jc.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   if (e.target.dataset.tipo) { e.preventDefault(); e.target.dataset.tipo === 'entrega' ? fazer.entregar() : somarLink(e.target.dataset.tipo); }
