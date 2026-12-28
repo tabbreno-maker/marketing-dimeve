@@ -29,10 +29,10 @@ function camposEditar(d) {
     <div class="campo"><label for="c-titulo">Título</label><textarea id="c-titulo" data-campo="titulo" rows="2" maxlength="140">${esc(d.titulo)}</textarea></div>
     ${area('descricao', 'Descrição', 3, 'O que precisa ser feito')}
     <div class="dupla">
-      <div class="campo"><label for="c-prazo">Prazo</label><input id="c-prazo" type="date" data-campo="prazo" value="${paraCampo(d.prazo)}"></div>
-      <div class="campo"><label for="c-publicacao">Publicação</label><input id="c-publicacao" type="date" data-campo="publicacao" value="${paraCampo(d.publicacao)}"></div>
-      <div class="campo"><label for="c-responsavel">Responsável</label><select id="c-responsavel" data-campo="responsavel">${opcoes(RESPONSAVEIS, d.responsavel || 'Marketing')}</select></div>
-      <div class="campo"><label for="c-prioridade">Prioridade</label><select id="c-prioridade" data-campo="prioridade">${opcoes(['Normal', 'Urgente'], d.urgente ? 'Urgente' : 'Normal')}</select></div>
+      <div class="campo"><label for="c-prazo">Prazo do pedido</label><input id="c-prazo" type="date" data-campo="prazo" value="${paraCampo(d.prazo)}"></div>
+      <div class="campo"><label for="c-publicacao">Dia de publicar</label><input id="c-publicacao" type="date" data-campo="publicacao" value="${paraCampo(d.publicacao)}"></div>
+      <div class="campo"><label for="c-responsavel">Quem vai fazer</label><select id="c-responsavel" data-campo="responsavel">${opcoes(RESPONSAVEIS, d.responsavel || 'Marketing')}</select></div>
+      <div class="campo"><label for="c-prioridade">Prioridade do pedido</label><select id="c-prioridade" data-campo="prioridade">${opcoes(['Normal', 'Urgente'], d.urgente ? 'Urgente' : 'Normal')}</select></div>
       <div class="campo"><label for="c-rede">Rede</label><select id="c-rede" data-campo="rede">${opcoes(Object.keys(redes), d.rede, 'A definir')}</select></div>
       <div class="campo"><label for="c-formato">Formato</label><select id="c-formato" data-campo="formato">${opcoes([...new Set([...formatosDa(d.rede), ...(d.formato ? [d.formato] : [])])], d.formato, 'A definir')}</select></div>
     </div>
@@ -47,7 +47,7 @@ function camposLer(d) {
   const curto = (nome, valor) => valor ? `<div><h3>${nome}</h3><p>${esc(valor)}</p></div>` : '';
   return `${texto('descricao', 'Descrição')}${texto('legenda', 'Legenda')}${texto('roteiro', 'Roteiro')}
     ${d.etapa === 'aprovar' ? '' : blocoLinks(d, 'materiais', 'Ver material', false)}${blocoLinks(d, 'referencias', 'Ver referência', false)}
-    <div class="dupla">${curto('Rede', d.rede)}${curto('Formato', d.formato)}${curto('Publicação', d.publicacao && dataCurta(d.publicacao))}${curto('Responsável', d.responsavel || 'Marketing')}</div>`;
+    <div class="dupla">${curto('Rede', d.rede)}${curto('Formato', d.formato)}${curto('Dia de publicar', d.publicacao && dataCurta(d.publicacao))}${curto('Quem vai fazer', d.responsavel || 'Marketing')}</div>`;
 }
 
 function acoes(d) {

@@ -70,9 +70,6 @@ function desenhar() {
   }).join('');
   $('abas').innerHTML = colunas.map(c => `<button type="button" id="aba-${c.id}" data-etapa="${c.id}">${c.nome} ${visiveis(c.id).length}</button>`).join('');
   marcarAba();
-  const conta = t => demandas.filter(d => situacao(d).tipo === t).length;
-  const a = conta('atrasado'), p = conta('perto');
-  $('resumo').textContent = [a && `${a} ${a === 1 ? 'atrasada' : 'atrasadas'}`, p && `${p} perto de vencer`].filter(Boolean).join(' e ') || 'Tudo em dia';
   desenharCalendario();
   desenharFinalizados();
 }
@@ -210,7 +207,7 @@ function listarFormatos() {
   form.formato.value = lista.includes(antes) ? antes : '';
 }
 listarFormatos();
-form.responsavel.innerHTML = RESPONSAVEIS.map(r => `<option value="${r}">${r === 'Marketing' ? 'Marketing (quem puder)' : r}</option>`).join('');
+form.responsavel.innerHTML = RESPONSAVEIS.map(r => `<option value="${r}">${r}</option>`).join('');
 $('opcoes-rede').addEventListener('change', listarFormatos);
 
 // Aceita só links do Google Drive (e de Documentos, Planilhas e Apresentações do Google)
@@ -305,7 +302,7 @@ function abrirTela() {
   const nome = telas[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio';
   $('titulo').textContent = telas[nome];
   for (const t in telas) $('tela-' + t).hidden = t !== nome;
-  $('resumo').hidden = nome !== 'inicio';
+  $('titulo').classList.toggle('so-leitor', nome === 'inicio');
   for (const a of document.querySelectorAll('#menu a')) a.hash === '#' + nome ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   scrollTo(0, 0);
 }
