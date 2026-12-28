@@ -26,6 +26,22 @@ const daEquipe = () => EQUIPE.includes(quem);
 const esperaMaterial = d => SUPERVISAO.includes(d.responsavel) && ['pedidos', 'producao'].includes(d.etapa);
 // Quem está usando. Com o banco ligado, vem do login.
 let quem = 'Breno';
+const para = d => d.responsavel || 'Marketing';
+// O pedido é aceito pela pessoa marcada; se for para o Marketing, por Breno ou Adriele
+const possoAceitar = d => d.etapa === 'pedidos' && (para(d) === quem || para(d) === 'Marketing' && daEquipe());
+// Aprova quem pediu (se não foi quem fez), Hugo ou Maísa. O banco confere a mesma regra.
+function quemAprova(d) {
+  const fez = d.aceitoPor || (para(d) === 'Marketing' ? '' : para(d));
+  return EQUIPE.includes(d.pedidoPor) && fez && d.pedidoPor !== fez ? [d.pedidoPor, ...SUPERVISAO] : SUPERVISAO;
+}
+const possoAprovar = d => d.etapa === 'aprovar' && quemAprova(d).includes(quem);
+const juntar = (nomes, e) => nomes.slice(0, -1).join(', ') + ` ${e} ` + nomes.at(-1);
+const oMarketing = nome => nome === 'Marketing' ? 'o Marketing' : nome;
+function paraQuem(d) {
+  if (d.etapa === 'finalizados') return '';
+  const [texto, minha] = possoAprovar(d) ? ['Para você aprovar', true] : para(d) === quem ? ['Para você', true] : [`Para ${esc(oMarketing(para(d)))}`, possoAceitar(d)];
+  return `<span class="pessoa${minha ? ' eu' : ''}">${texto}</span>${d.etapa === 'producao' && d.aceitoPor ? `<span>${d.aceitoPor === para(d) ? 'Aceito' : `Aceito por ${d.aceitoPor === quem ? 'você' : esc(d.aceitoPor)}`}</span>` : ''}`;
+}
 
 const DIAS_PERTO = 2;
 const diasAte = d => { const h = new Date(); h.setHours(0, 0, 0, 0); return Math.round((d - h) / 864e5); };
@@ -54,7 +70,7 @@ function cartao(d) {
     <span class="linha">
       <span class="${s.tipo === 'perto' || s.tipo === 'atrasado' ? 'selo ' : ''}${s.tipo}">${relogio}${s.texto}</span>
       ${d.urgente ? '<span class="selo urgente">Urgente</span>' : ''}
-      ${d.etapa !== 'finalizados' && d.responsavel && d.responsavel !== 'Marketing' ? `<span class="pessoa${d.responsavel === quem ? ' eu' : ''}">${d.responsavel === quem ? 'Para você' : `Com ${esc(d.responsavel)}`}</span>` : ''}
+      ${paraQuem(d)}
     </span>
     ${d.redes?.length || d.formato || d.comentarios?.length ? `<span class="linha">
       ${ondeSai(d)}
@@ -149,22 +165,34 @@ $('janela-nao').addEventListener('click', () => $('janela').close(''));
 async function mover(id, etapa) {
   const d = demandas.find(x => x.id === id);
   if (!d || d.etapa === etapa) return false;
-  if (etapa === 'finalizados') return recado(esperaMaterial(d) ? 'Abra o cartão e toque em "Já recebi".' : 'Só Hugo ou Maísa finalizam, ao tocar em "Aprovar".'), false;
+  if (etapa === 'finalizados') return recado(esperaMaterial(d) ? 'Abra o cartão e toque em "Já recebi".' : `Para finalizar, ${juntar(quemAprova(d), 'ou')} precisa tocar em "Aprovar".`), false;
+  if (d.etapa === 'pedidos' && !possoAceitar(d)) return recado(`Este pedido é para ${para(d)} aceitar.`), false;
+  if (d.etapa === 'pedidos' && etapa === 'producao') return aceitar(d), true;
   if (etapa === 'aprovar') {
+    const nomes = quemAprova(d.etapa === 'pedidos' ? { ...d, aceitoPor: quem } : d).filter(n => n !== quem);
     if (!d.materiais?.length) return recado('Abra o cartão e coloque o link do material antes de enviar para aprovação.'), false;
     if (!await perguntar({
-      titulo: 'Hugo e Maísa já têm acesso ao arquivo?',
-      texto: 'No Google Drive, abra o arquivo, toque em Compartilhar e adicione os e-mails de Hugo e Maísa. Sem isso, não dá para ver o material.',
+      titulo: `${juntar(nomes, 'e')} já têm acesso ao arquivo?`,
+      texto: `No Google Drive, abra o arquivo, toque em Compartilhar e adicione os e-mails de ${juntar(nomes, 'e')}. Sem isso, não dá para ver o material.`,
       sim: 'Sim, enviar', nao: 'Ainda não',
     })) return false;
   }
+  if (d.etapa === 'pedidos') d.aceitoPor = quem;
+  if (etapa === 'pedidos') delete d.aceitoPor;
   d.etapa = etapa;
   delete d.aprovadoEm;
   delete d.aprovadoPor;
   banco.mudar(d, 'etapa');
   desenhar();
-  recado(etapa === 'aprovar' ? 'Enviado para Hugo e Maísa.' : `Movido para ${colunas.find(c => c.id === etapa).nome}.`);
+  recado(etapa === 'aprovar' ? `Enviado para ${juntar(quemAprova(d).filter(n => n !== quem), 'e')} aprovar.` : `Movido para ${colunas.find(c => c.id === etapa).nome}.`);
   return true;
+}
+function aceitar(d) {
+  d.etapa = 'producao';
+  d.aceitoPor = quem;
+  banco.aceitar(d);
+  desenhar();
+  recado('Pedido aceito. Agora está em produção.');
 }
 let arrastado = null;
 const limpar = () => document.querySelectorAll('.alvo').forEach(c => c.classList.remove('alvo'));
@@ -317,9 +345,8 @@ window.claude?.hot?.ready ? window.claude.hot.ready(voltar) : voltar(window.clau
 const telas = { inicio: 'Início', calendario: 'Calendário', finalizados: 'Finalizados' };
 function abrirTela() {
   const nome = telas[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio';
-  $('titulo').textContent = telas[nome];
+  $('titulo').textContent = nome === 'inicio' ? `Olá, ${quem}` : telas[nome];
   for (const t in telas) $('tela-' + t).hidden = t !== nome;
-  $('titulo').classList.toggle('so-leitor', nome === 'inicio');
   for (const a of document.querySelectorAll('#menu a')) a.hash === '#' + nome ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   scrollTo(0, 0);
 }

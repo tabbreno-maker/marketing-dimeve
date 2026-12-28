@@ -59,14 +59,17 @@ function camposLer(d) {
 
 function acoes(d) {
   const b = (acao, nome, classe = '') => `<button type="button" class="botao ${classe}" data-acao="${acao}">${nome}</button>`;
+  const espera = d.etapa === 'pedidos' ? `<p>Esperando ${esc(oMarketing(para(d)))} aceitar.</p>` : '';
   if (esperaMaterial(d)) return daEquipe()
-    ? `<p>Esperando ${d.responsavel} enviar o material.</p><div class="botoes">${b('recebi', 'Já recebi')}</div>`
-    : `<div class="botoes">${b('entregar', 'Enviar material')}</div>`;
-  if (!daEquipe()) return d.etapa === 'aprovar' ? `<div class="botoes">${b('aprovar', 'Aprovar', 'verde')}${b('ajuste', 'Pedir ajuste', 'claro')}</div>` : '';
+    ? `${espera || `<p>Esperando ${esc(d.responsavel)} enviar o material.</p>`}<div class="botoes">${b('recebi', 'Já recebi')}</div>`
+    : `<div class="botoes">${possoAceitar(d) ? b('aceitar', 'Aceitar pedido') + b('entregar', 'Enviar material', 'claro') : b('entregar', 'Enviar material')}</div>`;
+  if (possoAceitar(d)) return `<div class="botoes">${b('aceitar', 'Aceitar pedido')}</div>`;
+  if (possoAprovar(d)) return `<div class="botoes">${b('aprovar', 'Aprovar', 'verde')}${b('ajuste', 'Pedir ajuste', 'claro')}</div>`;
+  if (!daEquipe()) return espera;
   return {
-    pedidos: `<div class="botoes">${b('producao', 'Começar produção')}</div>`,
+    pedidos: espera,
     producao: `<div class="botoes">${b('enviar', 'Enviar para aprovação')}${b('pedidos', 'Voltar para Pedidos', 'claro')}</div>`,
-    aprovar: `<p>Esperando Hugo ou Maísa aprovar.</p><div class="botoes">${b('producao', 'Voltar para produção', 'claro')}</div>`,
+    aprovar: `<p>Esperando ${juntar(quemAprova(d), 'ou')} aprovar.</p><div class="botoes">${b('producao', 'Voltar para produção', 'claro')}</div>`,
     finalizados: `<div class="botoes">${d.aprovadoPor ? b('producao', 'Voltar para produção', 'claro') : b('pedidos', 'Pedir de novo', 'claro')}</div>`,
   }[d.etapa];
 }
@@ -84,7 +87,7 @@ function desenharCartao() {
       <div class="linha"><span class="etapa">${colunas.find(c => c.id === d.etapa).nome}</span>
         <span class="${['perto', 'atrasado'].includes(s.tipo) ? 'selo ' : ''}${s.tipo}">${relogio}${s.texto}</span>
         ${d.urgente ? '<span class="selo urgente">Urgente</span>' : ''}
-        ${d.pedidoPor ? `<span>Pedido por ${esc(d.pedidoPor)}</span>` : ''}</div>
+        ${d.pedidoPor ? `<span>Pedido por ${esc(d.pedidoPor)}</span>` : ''}${paraQuem(d)}</div>
       ${d.etapa === 'aprovar' ? `<div class="destaque">${m.map((u, i) => abre(u, `${seta}Ver material${m.length > 1 ? ' ' + (i + 1) : ''}`, 'botao')).join('')}</div>` : ''}
       ${(d.comentarios || []).filter(c => c.do_pedido).map(c => `<div class="campo destaque-pedido"><h3>Áudio do pedido</h3>${lugarDoAudio(c)}</div>`).join('')}
       ${!edita && esperaMaterial(d) ? `<div class="campo destaque-pedido"><label for="c-entrega">Link do material no Drive</label>
@@ -93,7 +96,7 @@ function desenharCartao() {
       <div class="campo"><h3>Comentários</h3>
         <ul class="falas">${(d.comentarios || []).filter(c => !c.do_pedido).map(c => `<li${c.autor === quem ? ' class="minha"' : ''}><small>${esc(c.autor)}, ${quando(c.quando)}${c.ajuste ? ' <span class="marca">Pediu ajuste</span>' : ''}</small>${c.texto ? `<span class="texto">${esc(c.texto)}</span>` : ''}${c.audio ? lugarDoAudio(c) : ''}</li>`).join('')}</ul>
         <div class="com-mic tres" id="gravar-cartao"><textarea id="c-comentario" rows="1" maxlength="1000" aria-label="Escrever comentário" placeholder="Escreva"></textarea><button type="button" class="botao claro" data-acao="comentar">Enviar</button></div></div>
-      ${edita ? '<button type="button" class="discreto" data-acao="excluir">Excluir demanda</button>' : ''}
+      ${edita ? '<button type="button" class="segurar" id="segurar-excluir"><i></i><span>Segure para excluir a demanda</span></button>' : ''}
     </div>
     ${pe ? `<div class="pe">${pe}</div>` : ''}`;
   $('gravar-cartao').append(gravadorCartao.el);
@@ -221,6 +224,7 @@ const fazer = {
     }
     if (await mover(aberto.id, 'aprovar')) jc.close();
   },
+  aceitar() { const d = aberto; aceitar(d); jc.close(); },
   async producao() { if (await mover(aberto.id, 'producao')) jc.close(); },
   async pedidos() { if (await mover(aberto.id, 'pedidos')) jc.close(); },
   aprovar() {
@@ -277,6 +281,27 @@ jc.addEventListener('click', e => {
     desenharCartao();
   }
 });
+// Excluir: precisa segurar 3 segundos, até a barrinha encher. Só depois vem a pergunta.
+let segurando = null;
+function soltar() {
+  if (!segurando) return;
+  clearTimeout(segurando.tempo);
+  segurando.b.classList.remove('segurando');
+  segurando = null;
+}
+function segurar(b) {
+  if (segurando) return;
+  const d = aberto;
+  b.classList.add('segurando');
+  segurando = { b, tempo: setTimeout(() => { const valeu = b.isConnected && aberto === d; soltar(); if (valeu) fazer.excluir(); }, 3000) };
+}
+const botaoSegurar = e => e.target.closest?.('#segurar-excluir');
+jc.addEventListener('pointerdown', e => { const b = botaoSegurar(e); if (b && e.isPrimary && e.button === 0) segurar(b); });
+for (const t of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(t, soltar);
+jc.addEventListener('pointerout', e => { if (segurando && !segurando.b.contains(e.relatedTarget)) soltar(); });
+jc.addEventListener('contextmenu', e => { if (botaoSegurar(e)) e.preventDefault(); });
+jc.addEventListener('keydown', e => { const b = botaoSegurar(e); if (b && ['Enter', ' '].includes(e.key)) { e.preventDefault(); if (!e.repeat) segurar(b); } });
+jc.addEventListener('keyup', soltar);
 jc.addEventListener('cancel', e => { if (e.target === jc && gravadorCartao.ocupado) { e.preventDefault(); fazer.fechar(); } });
 jc.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
@@ -290,6 +315,7 @@ $('teste').addEventListener('click', e => {
   if (!b) return;
   quem = b.dataset.quem;
   for (const x of $('teste').querySelectorAll('button')) x.setAttribute('aria-pressed', x === b);
+  abrirTela();
   desenhar();
   if (!daEquipe()) $('aba-aprovar').click();
 });

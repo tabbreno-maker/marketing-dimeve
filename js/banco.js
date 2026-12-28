@@ -2,8 +2,8 @@
 const sb = BANCO && supabase.createClient(BANCO.url, BANCO.chave);
 
 const DATAS_DEMANDA = ['prazo', 'publicacao', 'aprovadoEm'];
-const COLUNA = { aprovadoEm: 'aprovado_em', aprovadoPor: 'aprovado_por', pedidoPor: 'pedido_por' };
-const CAMPO = { aprovado_em: 'aprovadoEm', aprovado_por: 'aprovadoPor', pedido_por: 'pedidoPor' };
+const COLUNA = { aprovadoEm: 'aprovado_em', aprovadoPor: 'aprovado_por', pedidoPor: 'pedido_por', aceitoPor: 'aceito_por' };
+const CAMPO = { aprovado_em: 'aprovadoEm', aprovado_por: 'aprovadoPor', pedido_por: 'pedidoPor', aceito_por: 'aceitoPor' };
 const limpo = v => v === '' || v === undefined ? null : v;
 
 function paraBanco(obj, campos, datasDe) {
@@ -71,6 +71,9 @@ const banco = {
   aprovar: d => sb && chamar(sb.rpc('aprovar', { demanda: d.id })),
   desfazer: d => sb && chamar(sb.rpc('desfazer_aprovacao', { demanda: d.id })),
   ajuste: (d, texto) => sb && chamar(sb.rpc('pedir_ajuste', { demanda: d.id, comentario: texto })),
+  async aceitar(d) {
+    if (sb && await salvarPendentes()) await chamar(sb.rpc('aceitar', { demanda: d.id }));
+  },
   async entregar(d, link) {
     if (!sb) return;
     if (await salvarPendentes()) await chamar(sb.rpc('entregar', { demanda: d.id, link: link || null }));

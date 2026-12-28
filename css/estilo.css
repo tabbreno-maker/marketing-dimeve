@@ -314,3 +314,9 @@ input[type=checkbox]:checked{border-color:var(--marinho);background:var(--marinh
 .com-mic.tres .gravador.ativo{order:3}
 #atualizar{position:fixed;z-index:20;top:calc(var(--topo) + 10px);left:50%;transform:translateX(-50%);box-shadow:0 6px 18px rgba(0,23,63,.35);white-space:nowrap}
 #atualizar[hidden]{display:none}
+
+.segurar{position:relative;overflow:hidden;width:100%;min-height:54px;padding:0 16px;border:2px solid var(--vermelho);border-radius:18px;background:#fff;color:var(--vermelho);font-weight:600;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+.segurar i{position:absolute;inset:0;background:#f6b9bb;transform:scaleX(0);transform-origin:left;transition:transform .2s}
+.segurar span{position:relative;pointer-events:none}
+.segurar.segurando i{transform:scaleX(1);transition:transform 3s linear}
+@media(max-width:480px){#titulo{font-size:21px;white-space:nowrap}}
