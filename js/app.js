@@ -91,6 +91,7 @@ function desenhar() {
   marcarAba();
   desenharCalendario();
   desenharFinalizados();
+  desenharPlanejamento();
 }
 
 // Abas do celular: mostram a coluna que está na tela e levam até ela
@@ -258,22 +259,33 @@ function erro(campo, texto) {
 }
 for (const c of ['titulo', 'prazo', 'referencia', 'outro']) form[c].addEventListener('input', () => erro(c, ''));
 
-$('nova').addEventListener('click', () => {
+const noPlanejamento = () => location.hash === '#planejamento' && daEquipe();
+$('nova').addEventListener('click', () => noPlanejamento() ? abrirPlano() : abrirNova());
+function abrirNova() {
   const h = new Date();
   form.prazo.min = [h.getFullYear(), String(h.getMonth() + 1).padStart(2, '0'), String(h.getDate()).padStart(2, '0')].join('-');
+  $('vai-junto').hidden = !preparo?.descricao;
   $('form-janela').showModal();
   form.titulo.focus();
-});
+}
 // Fechar sem enviar guarda o que já foi escrito
 $('fechar-nova').addEventListener('click', () => $('form-janela').close());
 // "Criar demanda" de um lembrete do calendário: já vem com título e datas
 let preparo = null;
 // Áudio de um pedido que não subiu: espera no cartão para tentar de novo
 let audioGuardado = null;
-function prepararDemanda(titulo, prazo, dados) {
-  $('nova').click();
+function prepararDemanda(titulo, prazo, dados, ideia) {
+  limparNova();
   preparo = dados;
+  abrirNova();
   form.titulo.value = titulo;
+  if (ideia) {
+    const outro = ideia.formato && !FORMATOS.includes(ideia.formato);
+    for (const c of form.querySelectorAll('[name=rede]')) c.checked = !!ideia.redes?.includes(c.value);
+    form.formato.value = outro ? 'Outro' : ideia.formato || '';
+    if (outro) form.outro.value = ideia.formato;
+    mostrarOutro();
+  }
   form.prazo.value = paraCampo(prazo);
 }
 $('form-janela').addEventListener('close', () => {
@@ -303,7 +315,7 @@ form.addEventListener('submit', async e => {
   ].find(Boolean);
   if (errado) return errado.focus();
   $('enviar-nova').disabled = true;
-  const nova = await banco.criar({ etapa: 'pedidos', titulo, descricao, prazo, urgente: form.prioridade.value === 'urgente', redes: [...form.querySelectorAll('[name=rede]:checked')].map(c => c.value), formato: form.formato.value === 'Outro' ? outro : form.formato.value, responsavel: form.responsavel.value, referencias: referencia ? [referencia] : [], pedidoPor: quem, ...preparo });
+  const nova = await banco.criar({ etapa: 'pedidos', titulo, descricao, prazo, urgente: form.prioridade.value === 'urgente', redes: [...form.querySelectorAll('[name=rede]:checked')].map(c => c.value), formato: form.formato.value === 'Outro' ? outro : form.formato.value, responsavel: form.responsavel.value, referencias: referencia ? [referencia] : [], pedidoPor: quem, ...preparo, descricao: [descricao, preparo?.descricao].filter(Boolean).join('\n\n') || undefined });
   if (!nova) { $('enviar-nova').disabled = false; return erro('titulo', 'Não foi possível criar. Confira a internet e tente de novo.'); }
   let semAudio = false;
   if (audio) {
@@ -342,12 +354,14 @@ const voltar = d => {
 window.claude?.hot?.ready ? window.claude.hot.ready(voltar) : voltar(window.claude?.hot?.data);
 
 // Troca de telas
-const telas = { inicio: 'Início', calendario: 'Calendário', finalizados: 'Finalizados' };
+const telas = { inicio: 'Início', calendario: 'Calendário', planejamento: 'Planejamento', finalizados: 'Finalizados' };
 function abrirTela() {
   const nome = telas[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio';
   $('titulo').textContent = nome === 'inicio' ? `Olá, ${quem}` : telas[nome];
   for (const t in telas) $('tela-' + t).hidden = t !== nome;
   for (const a of document.querySelectorAll('#menu a')) a.hash === '#' + nome ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  $('nova-nome').textContent = noPlanejamento() ? 'Nova ideia' : 'Nova demanda';
+  if (nome === 'planejamento') crescer();
   scrollTo(0, 0);
 }
 addEventListener('hashchange', abrirTela);

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="9e6c8a2d55">
+<meta name="versao" content="f4dcffe85d">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://dhaxahoahcropsiirgbn.supabase.co wss://dhaxahoahcropsiirgbn.supabase.co; img-src 'self' data:; media-src 'self' blob: https://dhaxahoahcropsiirgbn.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
@@ -14,7 +14,7 @@
 <link rel="icon" href="img/icone-192.png">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 <meta name="apple-mobile-web-app-title" content="Dimeve">
-<link rel="stylesheet" href="css/estilo.css?v=9e6c8a2d55">
+<link rel="stylesheet" href="css/estilo.css?v=f4dcffe85d">
 </head>
 <body class="sem-acesso">
 <section id="entrar" hidden>
@@ -52,9 +52,10 @@
   <img src="img/logo-dimeve.png" width="640" height="386" alt="Dimeve, distribuindo soluções">
   <a href="#inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="16" y="4" width="5" height="14" rx="1.5"/></svg>Início</a>
   <a href="#calendario"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2.5v4M16 2.5v4"/></svg>Calendário<b id="conta-lembretes" hidden></b></a>
+  <a href="#planejamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21.500h4M8.500 15c-1.800-1.300-3-3.300-3-5.500a6.500 6.500 0 0 1 13 0c0 2.200-1.200 4.200-3 5.500Z"/></svg>Planejamento</a>
   <a href="#finalizados"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.7L16 9.5"/></svg>Finalizados</a>
 </nav>
-<button id="nova" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova demanda</button>
+<button id="nova" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="nova-nome">Nova demanda</span></button>
 
 <main>
   <div id="teste"><span>Testar como</span>
@@ -86,6 +87,23 @@
     <div class="cal-corpo"><div id="cal-grade"></div><div id="cal-dia"></div></div>
     <div id="sem-dia"></div>
     <p class="nota">Itens com "(exemplo)" são só para teste.</p>
+  </section>
+  <section id="tela-planejamento" hidden>
+    <div class="cal-nav plano-nav">
+      <button type="button" class="fechar" id="plano-antes" aria-label="Mês anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+      <h2 id="plano-mes" aria-live="polite"></h2>
+      <button type="button" class="fechar" id="plano-depois" aria-label="Próximo mês"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+    <div class="plano-corpo">
+      <div class="plano-lado">
+        <div class="bloco"><div class="bloco-topo"><h2><label for="plano-nota">Anotações do mês</label></h2><small id="nota-estado" role="status"></small></div>
+          <textarea id="plano-nota" rows="4" maxlength="8000"></textarea></div>
+        <div id="plano-datas"></div>
+      </div>
+      <div class="bloco ideias"><div class="bloco-topo"><h2>Postagens planejadas</h2><small id="plano-conta"></small></div>
+        <ul id="plano-lista"></ul></div>
+    </div>
+    <p class="nota">Ideias de exemplo, só para teste.</p>
   </section>
   <section id="tela-finalizados" hidden>
     <form id="filtros" role="search">
@@ -121,6 +139,29 @@
       <button type="button" class="discreto" id="ev-excluir">Excluir data</button>
     </div>
     <div class="pe"><button class="botao" id="ev-salvar">Salvar data</button></div>
+  </form>
+</dialog>
+
+<dialog id="plano-janela" class="vidro folha" aria-labelledby="plano-titulo">
+  <form id="form-plano" novalidate autocomplete="off">
+    <div class="cabeca"><h2 id="plano-titulo"></h2>
+      <button type="button" id="fechar-plano" class="fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="campos">
+      <fieldset class="campo plano-campos" id="plano-campos">
+        <div class="campo"><label for="plano-ideia">Qual é a ideia?</label>
+          <textarea id="plano-ideia" name="ideia" rows="2" maxlength="90" aria-describedby="erro-plano-ideia" placeholder="Ex.: vídeo sobre qualidade da água"></textarea><p class="erro" id="erro-plano-ideia" role="alert"></p></div>
+        <div class="campo"><label for="plano-dia">Dia de publicar</label>
+          <input id="plano-dia" name="dia" type="date" aria-describedby="erro-plano-dia"><p class="erro" id="erro-plano-dia"></p></div>
+        <fieldset class="campo"><legend>Redes sociais</legend><div class="opcoes" id="plano-redes"></div></fieldset>
+        <div class="campo"><label for="plano-formato">Formato</label><select id="plano-formato" name="formato"></select></div>
+        <div class="campo" id="plano-outro-campo" hidden><label for="plano-outro">O que é?</label>
+          <input id="plano-outro" name="outro" type="text" maxlength="60" aria-describedby="erro-plano-outro" placeholder="Ex.: capa, banner"><p class="erro" id="erro-plano-outro"></p></div>
+        <div class="campo"><label for="plano-notas">Anotações</label>
+          <textarea id="plano-notas" name="notas" rows="5" maxlength="5000" placeholder="Roteiro, legenda, referência"></textarea></div>
+      </fieldset>
+      <button type="button" class="segurar" id="plano-excluir"><i></i><span>Segure para excluir a ideia</span></button>
+    </div>
+    <div class="pe" id="plano-pe"><div class="botoes"><button type="button" class="botao" id="plano-virar">Transformar em pedido</button><button class="botao" id="plano-salvar"></button></div></div>
   </form>
 </dialog>
 
@@ -167,6 +208,7 @@
         <label for="campo-titulo">O que precisa?</label>
         <div class="com-mic" id="gravar-nova"><textarea id="campo-titulo" name="titulo" rows="3" maxlength="3000" aria-describedby="erro-titulo" placeholder="Escreva ou toque no microfone"></textarea></div>
         <p class="erro" id="erro-titulo"></p>
+        <p class="opcional" id="vai-junto" hidden>As anotações da ideia vão junto, na descrição.</p>
       </div>
       <div class="campo">
         <label for="campo-responsavel">Para quem é o pedido?</label>
@@ -209,17 +251,18 @@
 <button type="button" id="atualizar" class="botao" hidden>Atualizar o aplicativo</button>
 <div id="recado" role="status" aria-live="polite"></div>
 
-<script src="js/exemplos.js?v=9e6c8a2d55"></script>
-<script src="js/config.js?v=9e6c8a2d55"></script>
-<script src="js/vendor/supabase.js?v=9e6c8a2d55"></script>
-<script src="js/audio.js?v=9e6c8a2d55"></script>
-<script src="js/app.js?v=9e6c8a2d55"></script>
-<script src="js/banco.js?v=9e6c8a2d55"></script>
-<script src="js/cartao.js?v=9e6c8a2d55"></script>
-<script src="js/calendario.js?v=9e6c8a2d55"></script>
-<script src="js/finalizados.js?v=9e6c8a2d55"></script>
-<script src="js/avisos.js?v=9e6c8a2d55"></script>
-<script src="js/acesso.js?v=9e6c8a2d55"></script>
-<script src="js/versao.js?v=9e6c8a2d55"></script>
+<script src="js/exemplos.js?v=f4dcffe85d"></script>
+<script src="js/config.js?v=f4dcffe85d"></script>
+<script src="js/vendor/supabase.js?v=f4dcffe85d"></script>
+<script src="js/audio.js?v=f4dcffe85d"></script>
+<script src="js/app.js?v=f4dcffe85d"></script>
+<script src="js/banco.js?v=f4dcffe85d"></script>
+<script src="js/cartao.js?v=f4dcffe85d"></script>
+<script src="js/calendario.js?v=f4dcffe85d"></script>
+<script src="js/finalizados.js?v=f4dcffe85d"></script>
+<script src="js/planejamento.js?v=f4dcffe85d"></script>
+<script src="js/avisos.js?v=f4dcffe85d"></script>
+<script src="js/acesso.js?v=f4dcffe85d"></script>
+<script src="js/versao.js?v=f4dcffe85d"></script>
 </body>
 </html>

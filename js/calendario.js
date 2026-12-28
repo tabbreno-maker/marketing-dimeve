@@ -4,6 +4,7 @@ const tipos = {
   feira: ['Feira', '<path d="M4 10v10h16V10M3 10l2-6h14l2 6ZM10 20v-5h4v5"/>', 30],
   lancamento: ['Lançamento', '<path d="M4 9v6h3l9 5V4L7 9ZM20 9.500v5"/>', 30],
   aniversario: ['Aniversário', '<path d="M4 21v-8h16v8ZM4 17c2.700 1.500 5.300-1.500 8 0s5.300 1.500 8 0M12 13V8M12 5.500V4"/>', 15],
+  plano: ['Planejado', '<path d="M9 18h6M10 21.500h4M8.500 15c-1.800-1.300-3-3.300-3-5.500a6.500 6.500 0 0 1 13 0c0 2.200-1.200 4.200-3 5.500Z"/>'],
   post: ['Post', '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="m10 9 5 3-5 3Z"/>'],
 };
 const icone = t => `<svg viewBox="0 0 24 24" aria-hidden="true">${tipos[t][1]}</svg>`;
@@ -29,9 +30,11 @@ function itensDo(d) {
   }).map(e => ({ tipo: e.tipo, nome: e.nome, info: tipos[e.tipo][0], ev: e.id }));
   const posts = demandas.filter(x => x.publicacao && +x.publicacao === +d)
     .map(x => ({ tipo: 'post', nome: x.titulo, info: [x.redes?.join(', ') || x.formato || 'Post', colunas.find(c => c.id === x.etapa).nome].join(', '), post: x.id }));
-  return [...eventos, ...posts];
+  const ideias = planos.filter(p => p.dia && +p.dia === +d && !pedidoDe(p))
+    .map(p => ({ tipo: 'plano', nome: p.ideia, info: ['Planejado', ...(p.redes || [])].join(', '), plano: p.id }));
+  return [...eventos, ...posts, ...ideias];
 }
-const alvo = i => i.post ? `data-post="${i.post}"` : `data-ev="${i.ev}"`;
+const alvo = i => i.plano ? `data-plano="${i.plano}"` : i.post ? `data-post="${i.post}"` : `data-ev="${i.ev}"`;
 const lista = itens => `<ul class="lista">${itens.map(i => `<li><button type="button" class="item t-${i.tipo}" ${alvo(i)}>${icone(i.tipo)}<span>${esc(i.nome)}<small>${esc(i.info)}</small></span></button></li>`).join('')}</ul>`;
 
 // Datas que já entraram no período de lembrete
@@ -98,9 +101,10 @@ $('cal-hoje').addEventListener('click', () => { dia = emDias(0); desenharCalenda
 $('tela-calendario').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  const { visao: v, dia: d, post, ev, visto, preparar } = b.dataset;
+  const { visao: v, dia: d, post, ev, visto, preparar, plano } = b.dataset;
   if (v) { visao = v; desenharCalendario(); }
   else if (d) { dia = lerData(d); desenharCalendario(); $('cal-grade').querySelector(`[data-dia="${d}"]`).focus({ preventScroll: true }); }
+  else if (plano) abrirPlano(+plano);
   else if (post) abrirCartao(+post);
   else if (ev) abrirData(datas.find(x => x.id === +ev));
   else if (visto) {
@@ -119,7 +123,7 @@ $('tela-calendario').addEventListener('click', e => {
 // Adicionar e editar datas
 const fd = $('form-data');
 let editando = null;
-$('ev-tipos').innerHTML = Object.keys(tipos).filter(t => t !== 'post').map(t => `<label><input type="radio" name="tipo" id="ev-${t}" value="${t}"><span>${icone(t)}${tipos[t][0]}</span></label>`).join('');
+$('ev-tipos').innerHTML = Object.keys(tipos).filter(t => !['post', 'plano'].includes(t)).map(t => `<label><input type="radio" name="tipo" id="ev-${t}" value="${t}"><span>${icone(t)}${tipos[t][0]}</span></label>`).join('');
 
 function ajustarTipo(padroes) {
   const t = fd.tipo.value;

@@ -112,6 +112,7 @@ $('form-senha').addEventListener('submit', async e => {
 });
 $('sair').addEventListener('click', async () => {
   await salvarPendentes();
+  await salvarNota();
   await desligarAvisos().catch(e => console.error(e));
   await sb.auth.signOut({ scope: 'local' });
   location.reload();
@@ -134,7 +135,7 @@ $('baixar-copia').addEventListener('click', () => {
 });
 
 if (sb) {
-  demandas.length = datas.length = 0;
+  demandas.length = datas.length = planos.length = anotacoes.length = 0;
   document.body.classList.add('real');
   $('abrir-conta').hidden = false;
   sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') mostrarEntrada(true); });

@@ -2,6 +2,7 @@
 const sb = BANCO && supabase.createClient(BANCO.url, BANCO.chave);
 
 const DATAS_DEMANDA = ['prazo', 'publicacao', 'aprovadoEm'];
+const DATAS_PLANO = ['mes', 'dia'];
 const COLUNA = { aprovadoEm: 'aprovado_em', aprovadoPor: 'aprovado_por', pedidoPor: 'pedido_por', aceitoPor: 'aceito_por' };
 const CAMPO = { aprovado_em: 'aprovadoEm', aprovado_por: 'aprovadoPor', pedido_por: 'pedidoPor', aceito_por: 'aceitoPor' };
 const limpo = v => v === '' || v === undefined ? null : v;
@@ -58,7 +59,7 @@ const banco = {
       demandas.push(d);
       return d;
     }
-    const campos = ['titulo', 'descricao', 'prazo', 'publicacao', 'urgente', 'redes', 'formato', 'responsavel', 'referencias', 'lembrete'];
+    const campos = ['titulo', 'descricao', 'prazo', 'publicacao', 'urgente', 'redes', 'formato', 'responsavel', 'referencias', 'lembrete', 'plano_id'];
     const r = await chamar(sb.from('demandas').insert(paraBanco(d, campos, DATAS_DEMANDA)).select().single());
     if (!r) return null;
     const ja = demandas.find(x => x.id === r.data.id);
@@ -79,6 +80,25 @@ const banco = {
     if (await salvarPendentes()) await chamar(sb.rpc('entregar', { demanda: d.id, link: link || null }));
   },
   excluir(d) { pendentes.delete(d); return sb && chamar(sb.from('demandas').delete().eq('id', d.id)); },
+  async salvarPlano(p) {
+    if (!sb) {
+      const velho = planos.find(x => x.id === p.id);
+      if (velho) return Object.assign(velho, p);
+      planos.push(p = { ...p, id: Math.max(0, ...planos.map(x => x.id)) + 1 });
+      return p;
+    }
+    const linha = paraBanco(p, ['mes', 'dia', 'ideia', 'redes', 'formato', 'notas'], DATAS_PLANO);
+    const r = await chamar(p.id ? sb.from('planos').update(linha).eq('id', p.id).select().single() : sb.from('planos').insert(linha).select().single());
+    if (!r) return null;
+    const novo = doBanco(r.data, DATAS_PLANO), i = planos.findIndex(x => x.id === novo.id);
+    i < 0 ? planos.push(novo) : planos[i] = novo;
+    return novo;
+  },
+  async excluirPlano(p) {
+    if (sb && !await chamar(sb.from('planos').delete().eq('id', p.id))) return false;
+    planos.splice(planos.findIndex(x => x.id === p.id), 1);
+    return true;
+  },
   async salvarData(ev) {
     if (!sb) { if (!ev.id) datas.push({ ...ev, id: Math.max(0, ...datas.map(x => x.id)) + 1 }); return; }
     const linha = paraBanco(ev, ['tipo', 'nome', 'data', 'fim', 'anual', 'regra', 'antes', 'visto'], ['data', 'fim']);
@@ -110,7 +130,7 @@ async function todas(tabela) {
   }
 }
 async function buscar() {
-  const [ds, cs, es] = await Promise.all([todas('demandas'), todas('comentarios'), todas('datas')]);
+  const [ds, cs, es, ps, ns] = await Promise.all(['demandas', 'comentarios', 'datas', 'planos', 'anotacoes'].map(todas));
   const antes = new Map(demandas.map(d => [d.id, d]));
   const falas = new Map();
   for (const c of cs) falas.set(c.demanda_id, [...(falas.get(c.demanda_id) || []), { ...c, quando: new Date(c.quando) }]);
@@ -122,6 +142,8 @@ async function buscar() {
     return Object.assign(velho, novo);
   }));
   datas.splice(0, datas.length, ...es.map(l => doBanco(l, ['data', 'fim'])));
+  planos.splice(0, planos.length, ...ps.map(l => doBanco(l, DATAS_PLANO)));
+  anotacoes.splice(0, anotacoes.length, ...ns.map(l => doBanco(l, DATAS_PLANO)).map(a => { const minha = anotacaoDe(a.mes); return minha?.versao > a.versao ? minha : a; }));
   desenhar();
   buscarAvisos().catch(e => console.error(e));
   if (aberto && !demandas.includes(aberto)) { jc.close(); recado('Esta demanda foi excluída.'); }

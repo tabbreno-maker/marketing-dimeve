@@ -37,3 +37,12 @@ datas.push(
   { id: 102, tipo: 'lancamento', nome: 'Lançamento de produto (exemplo)', data: emDias(40), antes: 30 },
   { id: 103, tipo: 'aniversario', nome: 'Aniversário de cliente (exemplo)', data: emDias(10), anual: true, antes: 15 },
 );
+
+// Planejamento de exemplo
+const planos = [
+  { id: 1, ideia: 'Reels: um dia no viveiro', dia: emDias(5), redes: ['Instagram', 'Shorts'], formato: 'Vídeo', notas: 'Gravar cedo.' },
+  { id: 2, ideia: 'Carrossel com dúvidas dos produtores', redes: ['Instagram'], formato: 'Carrossel' },
+  { id: 3, ideia: 'Vídeo do probiótico no viveiro', dia: emDias(12), redes: ['YouTube'], formato: 'Vídeo' },
+].map(p => { const d = p.dia || emDias(0); return { ...p, mes: new Date(d.getFullYear(), d.getMonth(), 1) }; });
+demandas[0].plano_id = 3;
+const anotacoes = [];

@@ -4,7 +4,7 @@ const ja = $('avisos-janela');
 let ultimoAviso = null, abrirDepois = null;
 
 async function buscarAvisos() {
-  const { data, error } = await sb.from('avisos').select('id,titulo,texto,demanda_id,criado_em,lido_em').order('id', { ascending: false }).limit(40);
+  const { data, error } = await sb.from('avisos').select('id,titulo,texto,demanda_id,plano_id,criado_em,lido_em').order('id', { ascending: false }).limit(40);
   if (error) throw error;
   avisos.splice(0, avisos.length, ...data);
   // Chegou aviso novo com o aplicativo aberto
@@ -44,6 +44,13 @@ $('avisos-lista').addEventListener('click', e => {
   marcarLidos([a.id]);
   if (a.demanda_id) return abrirDemanda(a.demanda_id);
   ja.close();
+  if (a.plano_id) {
+    const p = planos.find(x => x.id === a.plano_id);
+    if (p) mesPlano = p.mes;
+    location.hash = 'planejamento';
+    desenharPlanejamento();
+    return abrirPlano(a.plano_id);
+  }
   location.hash = 'calendario';
 });
 $('ler-todos').addEventListener('click', () => marcarLidos(avisos.filter(a => !a.lido_em).map(a => a.id)));

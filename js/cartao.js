@@ -283,6 +283,7 @@ jc.addEventListener('click', e => {
 });
 // Excluir: precisa segurar 3 segundos, até a barrinha encher. Só depois vem a pergunta.
 let segurando = null;
+const aoSegurar = { 'segurar-excluir': () => fazer.excluir() };
 function soltar() {
   if (!segurando) return;
   clearTimeout(segurando.tempo);
@@ -293,15 +294,15 @@ function segurar(b) {
   if (segurando) return;
   const d = aberto;
   b.classList.add('segurando');
-  segurando = { b, tempo: setTimeout(() => { const valeu = b.isConnected && aberto === d; soltar(); if (valeu) fazer.excluir(); }, 3000) };
+  segurando = { b, tempo: setTimeout(() => { const valeu = b.isConnected && aberto === d; soltar(); if (valeu) aoSegurar[b.id](); }, 3000) };
 }
-const botaoSegurar = e => e.target.closest?.('#segurar-excluir');
-jc.addEventListener('pointerdown', e => { const b = botaoSegurar(e); if (b && e.isPrimary && e.button === 0) segurar(b); });
+const botaoSegurar = e => e.target.closest?.('.segurar');
+document.addEventListener('pointerdown', e => { const b = botaoSegurar(e); if (b && e.isPrimary && e.button === 0) segurar(b); });
 for (const t of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(t, soltar);
-jc.addEventListener('pointerout', e => { if (segurando && !segurando.b.contains(e.relatedTarget)) soltar(); });
-jc.addEventListener('contextmenu', e => { if (botaoSegurar(e)) e.preventDefault(); });
-jc.addEventListener('keydown', e => { const b = botaoSegurar(e); if (b && ['Enter', ' '].includes(e.key)) { e.preventDefault(); if (!e.repeat) segurar(b); } });
-jc.addEventListener('keyup', soltar);
+document.addEventListener('pointerout', e => { if (segurando && !segurando.b.contains(e.relatedTarget)) soltar(); });
+document.addEventListener('contextmenu', e => { if (botaoSegurar(e)) e.preventDefault(); });
+document.addEventListener('keydown', e => { const b = botaoSegurar(e); if (b && ['Enter', ' '].includes(e.key)) { e.preventDefault(); if (!e.repeat) segurar(b); } });
+document.addEventListener('keyup', soltar);
 jc.addEventListener('cancel', e => { if (e.target === jc && gravadorCartao.ocupado) { e.preventDefault(); fazer.fechar(); } });
 jc.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
