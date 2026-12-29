@@ -122,7 +122,7 @@ $('sair').addEventListener('click', async () => {
 function gerarCopia() {
   const titulos = ['Título', 'Etapa', 'Prazo', 'Publicação', 'Aprovado em', 'Prioridade', 'Rede', 'Formato', 'Responsável', 'Pedido por', 'Aprovado por', 'Descrição', 'Roteiro', 'Legenda', 'Materiais', 'Referências', 'Comentários'];
   const celula = v => `"${String(v ?? '').replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""')}"`;
-  const linhas = demandas.map(d => [d.titulo, colunas.find(c => c.id === d.etapa).nome, paraCampo(d.prazo), paraCampo(d.publicacao), paraCampo(d.aprovadoEm), d.urgente ? 'Urgente' : 'Normal', (d.redes || []).join(', '), d.formato, d.responsavel, d.pedidoPor, d.aprovadoPor, d.descricao, d.roteiro, d.legenda,
+  const linhas = demandas.map(d => [d.titulo, colunas.find(c => c.id === d.etapa).nome, paraCampo(d.prazo), paraCampo(d.publicacao), paraCampo(d.aprovadoEm), d.urgente ? 'Urgente' : 'Normal', (d.redes || []).join(', '), d.formato, emGrupo(d) ? partesDe(d).map(p => `${nomeParte(p)}: ${estadoParte(p)[1].toLowerCase()}`).join('\n') : d.responsavel, d.pedidoPor, d.aprovadoPor, d.descricao, d.roteiro, d.legenda,
     (d.materiais || []).join('\n'), (d.referencias || []).join('\n'), (d.comentarios || []).map(c => `${c.autor}, ${c.quando.toLocaleString('pt-BR')}: ${c.texto || '(áudio)'}`).join('\n')]);
   return '\ufeff' + [titulos, ...linhas].map(l => l.map(celula).join(',')).join('\r\n');
 }

@@ -23,21 +23,36 @@ const EQUIPE = ['Breno', 'Adriele'], SUPERVISAO = ['Hugo', 'Maísa'];
 const RESPONSAVEIS = ['Marketing', 'Adriele', 'Breno', 'Hugo', 'Maísa'];
 const daEquipe = () => EQUIPE.includes(quem);
 // Pedido de material feito a Hugo ou Maísa: finaliza quando o material chega
-const esperaMaterial = d => SUPERVISAO.includes(d.responsavel) && ['pedidos', 'producao'].includes(d.etapa);
+const esperaMaterial = d => !emGrupo(d) && SUPERVISAO.includes(d.responsavel) && ['pedidos', 'producao'].includes(d.etapa);
 // Quem está usando. Com o banco ligado, vem do login.
 let quem = 'Breno';
 const para = d => d.responsavel || 'Marketing';
+// Pedido de várias pessoas: cada uma tem a sua parte (aceite, entrega e link)
+const emGrupo = d => d.pessoas?.length > 0;
+const partesDe = d => (d.pessoas || []).map(p => d.partes?.find(x => x.pessoa === p) || { pessoa: p });
+const minhaParte = d => { const ps = partesDe(d); return ps.find(p => p.pessoa === quem) || ps.find(p => p.aceito_por === quem) || (daEquipe() ? ps.find(p => p.pessoa === 'Marketing' && !p.aceito_por) : undefined); };
+const nomeParte = p => p.pessoa === 'Marketing' && p.aceito_por ? `Marketing (${p.aceito_por})` : p.pessoa;
+const estadoParte = p => p.entregue_em ? ['entregue', 'Entregue'] : p.aceito_por ? ['fazendo', 'Em produção'] : ['espera', 'Aguardando aceite'];
+const quantosEntregaram = d => { const ps = partesDe(d), n = ps.filter(p => p.entregue_em).length; return `${n} de ${ps.length} ${n === 1 ? 'entregou' : 'entregaram'}`; };
+const linhasPartes = d => partesDe(d).map(p => { const [tipo, texto] = estadoParte(p); return `<span class="parte ${tipo}"><b>${esc(nomeParte(p))}</b>${texto}</span>`; }).join('');
 // O pedido é aceito pela pessoa marcada; se for para o Marketing, por Breno ou Adriele
-const possoAceitar = d => d.etapa === 'pedidos' && (para(d) === quem || para(d) === 'Marketing' && daEquipe());
+const possoAceitar = d => emGrupo(d) ? ['pedidos', 'producao'].includes(d.etapa) && !!minhaParte(d) && !minhaParte(d).aceito_por : d.etapa === 'pedidos' && (para(d) === quem || para(d) === 'Marketing' && daEquipe());
 // Aprova quem pediu (se não foi quem fez), Hugo ou Maísa. O banco confere a mesma regra.
 function quemAprova(d) {
+  if (emGrupo(d)) {
+    const fizeram = partesDe(d).map(p => p.aceito_por || p.pessoa);
+    const r = [...new Set([d.pedidoPor, ...SUPERVISAO])].filter(n => n && !fizeram.includes(n));
+    return r.length ? r : SUPERVISAO;
+  }
   const fez = d.aceitoPor || (para(d) === 'Marketing' ? '' : para(d));
   return EQUIPE.includes(d.pedidoPor) && fez && d.pedidoPor !== fez ? [d.pedidoPor, ...SUPERVISAO] : SUPERVISAO;
 }
 const possoAprovar = d => d.etapa === 'aprovar' && quemAprova(d).includes(quem);
-const juntar = (nomes, e) => nomes.slice(0, -1).join(', ') + ` ${e} ` + nomes.at(-1);
+const juntar = (nomes, e) => nomes.length < 2 ? nomes.join('') : nomes.slice(0, -1).join(', ') + ` ${e} ` + nomes.at(-1);
 const oMarketing = nome => nome === 'Marketing' ? 'o Marketing' : nome;
 function paraQuem(d) {
+  if (emGrupo(d)) return possoAprovar(d) ? '<span class="pessoa eu">Para você aprovar</span>'
+    : ['pedidos', 'producao'].includes(d.etapa) && minhaParte(d) && !minhaParte(d).entregue_em ? '<span class="pessoa eu">Para você</span>' : '';
   if (d.etapa === 'finalizados') return '';
   const [texto, minha] = possoAprovar(d) ? ['Para você aprovar', true] : para(d) === quem ? ['Para você', true] : [`Para ${esc(oMarketing(para(d)))}`, possoAceitar(d)];
   return `<span class="pessoa${minha ? ' eu' : ''}">${texto}</span>${d.etapa === 'producao' && d.aceitoPor ? `<span>${d.aceitoPor === para(d) ? 'Aceito' : `Aceito por ${d.aceitoPor === quem ? 'você' : esc(d.aceitoPor)}`}</span>` : ''}`;
@@ -65,13 +80,14 @@ const ondeSai = d => d.redes?.length || d.formato ? `<span class="rede">${(d.red
 
 function cartao(d) {
   const s = situacao(d);
-  return `<li><button type="button" class="cartao" data-id="${d.id}" draggable="${daEquipe() && d.etapa !== 'finalizados'}">
+  return `<li><button type="button" class="cartao" data-id="${d.id}" draggable="${daEquipe() && !emGrupo(d) && d.etapa !== 'finalizados'}">
     <strong>${esc(d.titulo)}</strong>
     <span class="linha">
       <span class="${s.tipo === 'perto' || s.tipo === 'atrasado' ? 'selo ' : ''}${s.tipo}">${relogio}${s.texto}</span>
       ${d.urgente ? '<span class="selo urgente">Urgente</span>' : ''}
       ${paraQuem(d)}
     </span>
+    ${!emGrupo(d) ? '' : ['pedidos', 'producao'].includes(d.etapa) ? `<span class="partes"><strong>${quantosEntregaram(d)}</strong>${linhasPartes(d)}</span>` : `<span class="linha">Para ${esc(juntar(partesDe(d).map(p => oMarketing(nomeParte(p))), 'e'))}</span>`}
     ${d.redes?.length || d.formato || d.comentarios?.length ? `<span class="linha">
       ${ondeSai(d)}
       ${d.comentarios?.length ? `<span aria-label="Comentários: ${d.comentarios.length}">${balao}${d.comentarios.length}</span>` : ''}
@@ -132,7 +148,8 @@ function recado(texto, desfazer) {
 }
 
 // Janela de pergunta. Devolve true, o texto escrito, ou null se a pessoa desistir.
-function perguntar({ titulo, texto, sim, nao = 'Cancelar', campo, perigo, inicial = '' }) {
+// Com "escolha", mostra nomes para marcar e devolve { texto, quem }.
+function perguntar({ titulo, texto, sim, nao = 'Cancelar', campo, perigo, inicial = '', escolha, marcadas = [], presas }) {
   const j = $('janela');
   $('janela-titulo').textContent = titulo;
   $('janela-texto').textContent = texto;
@@ -143,6 +160,8 @@ function perguntar({ titulo, texto, sim, nao = 'Cancelar', campo, perigo, inicia
   $('janela-erro').textContent = $('janela-campo').value = '';
   $('janela-campo').removeAttribute('aria-invalid');
   $('janela-campo').value = inicial;
+  $('janela-escolha').hidden = !escolha;
+  $('janela-escolha').innerHTML = escolha ? botoesPessoa(escolha, marcadas, 'janela-pessoa', presas) : '';
   j.returnValue = '';
   j.showModal();
   if (campo) $('janela-campo').focus();
@@ -155,9 +174,10 @@ function perguntar({ titulo, texto, sim, nao = 'Cancelar', campo, perigo, inicia
         $('janela-campo').setAttribute('aria-invalid', 'true');
         return $('janela-campo').focus();
       }
+      if (escolha && !marcadasEm($('janela-escolha')).length) return $('janela-erro').textContent = 'Marque pelo menos uma pessoa.';
       j.close(campo ? t : 'sim');
     };
-    j.onclose = () => ok(j.returnValue ? (campo ? j.returnValue : true) : null);
+    j.onclose = () => ok(!j.returnValue ? null : escolha ? { texto: j.returnValue, quem: marcadasEm($('janela-escolha')) } : campo ? j.returnValue : true);
   });
 }
 $('janela-nao').addEventListener('click', () => $('janela').close(''));
@@ -166,6 +186,7 @@ $('janela-nao').addEventListener('click', () => $('janela').close(''));
 async function mover(id, etapa) {
   const d = demandas.find(x => x.id === id);
   if (!d || d.etapa === etapa) return false;
+  if (emGrupo(d)) return recado('Este pedido é de várias pessoas. Ele avança sozinho quando todas entregarem.'), false;
   if (etapa === 'finalizados') return recado(esperaMaterial(d) ? 'Abra o cartão e toque em "Já recebi".' : `Para finalizar, ${juntar(quemAprova(d), 'ou')} precisa tocar em "Aprovar".`), false;
   if (d.etapa === 'pedidos' && !possoAceitar(d)) return recado(`Este pedido é para ${para(d)} aceitar.`), false;
   if (d.etapa === 'pedidos' && etapa === 'producao') return aceitar(d), true;
@@ -227,6 +248,17 @@ $('quadro').addEventListener('click', e => {
 const FORMATOS = ['Card', 'Carrossel', 'Foto', 'Post', 'Story', 'Vídeo'];
 const opcoesFormato = valor => ['', ...FORMATOS, 'Outro'].map(f => `<option value="${f}"${f === valor ? ' selected' : ''}>${f || 'A definir'}</option>`).join('');
 const botoesRede = (marcadas, id) => Object.keys(redes).map(r => `<label><input type="checkbox" id="${id}-${r}" name="${id}" value="${r}"${marcadas.includes(r) ? ' checked' : ''}><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${redes[r]}"/></svg>${r}</span></label>`).join('');
+// Marcar uma ou mais pessoas. "Marketing" já quer dizer Breno ou Adriele, então não se mistura com os dois nomes.
+const botoesPessoa = (lista, marcadas, id, presas = []) => lista.map(p => `<label><input type="checkbox" id="${id}-${p}" name="${id}" value="${p}"${marcadas.includes(p) ? ' checked' : ''}${presas.includes(p) ? ' disabled' : ''}><span>${p}</span></label>`).join('');
+const marcadasEm = el => [...el.querySelectorAll('input:checked')].map(c => c.value);
+document.addEventListener('change', e => {
+  const caixa = e.target.closest?.('.escolher-pessoas');
+  if (!caixa || !e.target.checked) return;
+  const tira = e.target.value === 'Marketing' ? EQUIPE : EQUIPE.includes(e.target.value) ? ['Marketing'] : [];
+  const outras = [...caixa.querySelectorAll('input')].filter(c => c.checked && tira.includes(c.value));
+  if (outras.some(c => c.disabled)) e.target.checked = false; // quem já entregou não sai
+  else for (const c of outras) c.checked = false;
+});
 const form = $('form-nova');
 $('opcoes-rede').innerHTML = botoesRede([], 'rede');
 form.formato.innerHTML = opcoesFormato('');
@@ -239,7 +271,7 @@ const gravadorNova = criarGravador();
 $('gravar-nova').append(gravadorNova.el);
 gravadorNova.el.addEventListener('click', () => erro('titulo', ''));
 function limparNova() { form.reset(); mostrarOutro(); gravadorNova.apagar(); }
-form.responsavel.innerHTML = RESPONSAVEIS.map(r => `<option value="${r}">${r}</option>`).join('');
+$('opcoes-pessoa').innerHTML = botoesPessoa(RESPONSAVEIS, [], 'pessoa');
 
 // Aceita só links do Google Drive (e de Documentos, Planilhas e Apresentações do Google)
 function linkDoDrive(texto) {
@@ -315,7 +347,8 @@ form.addEventListener('submit', async e => {
   ].find(Boolean);
   if (errado) return errado.focus();
   $('enviar-nova').disabled = true;
-  const nova = await banco.criar({ etapa: 'pedidos', titulo, descricao, prazo, urgente: form.prioridade.value === 'urgente', redes: [...form.querySelectorAll('[name=rede]:checked')].map(c => c.value), formato: form.formato.value === 'Outro' ? outro : form.formato.value, responsavel: form.responsavel.value, referencias: referencia ? [referencia] : [], pedidoPor: quem, ...preparo, descricao: [descricao, preparo?.descricao].filter(Boolean).join('\n\n') || undefined });
+  const marcadas = marcadasEm($('opcoes-pessoa'));
+  const nova = await banco.criar({ etapa: 'pedidos', titulo, descricao, prazo, urgente: form.prioridade.value === 'urgente', redes: [...form.querySelectorAll('[name=rede]:checked')].map(c => c.value), formato: form.formato.value === 'Outro' ? outro : form.formato.value, responsavel: marcadas[0] || 'Marketing', pessoas: marcadas.length > 1 ? marcadas : [], referencias: referencia ? [referencia] : [], pedidoPor: quem, ...preparo, descricao: [descricao, preparo?.descricao].filter(Boolean).join('\n\n') || undefined });
   if (!nova) { $('enviar-nova').disabled = false; return erro('titulo', 'Não foi possível criar. Confira a internet e tente de novo.'); }
   let semAudio = false;
   if (audio) {
@@ -347,7 +380,7 @@ const rascunho = () => Object.fromEntries(new FormData(form));
 window.claude?.hot?.snapshot?.(() => ({ rascunho: rascunho(), aberto: $('form-janela').open }));
 const voltar = d => {
   if (!d?.rascunho) return;
-  for (const [k, v] of Object.entries(d.rascunho)) if (form[k]) { if (k !== 'rede') form[k].value = v; }
+  for (const [k, v] of Object.entries(d.rascunho)) if (form[k]) { if (!['rede', 'pessoa'].includes(k)) form[k].value = v; }
   mostrarOutro();
   if (d.aberto) $('form-janela').showModal();
 };

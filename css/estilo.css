@@ -359,3 +359,21 @@ input[type=checkbox]:checked{border-color:var(--marinho);background:var(--marinh
   #menu a{flex:none}
 }
 @media(max-width:999px){.plano-lado{display:contents}#plano-datas{order:3}}
+
+/* Pedido de várias pessoas */
+.partes{display:grid;gap:4px;padding:10px 12px;border-radius:12px;background:#e4eefd;font-size:15px}
+.partes strong{font-size:15px!important}
+.parte{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
+.parte::before{content:"";flex:none;width:12px;height:12px;border:2px solid var(--apoio);border-radius:50%;background:#fff}
+.parte.fazendo::before{border-color:var(--azul);background:linear-gradient(90deg,var(--azul) 50%,#fff 50%)}
+.parte.entregue::before{border-color:var(--verde-escuro);background:var(--verde-escuro)}
+.parte.entregue{color:var(--verde-escuro)}
+.parte b{color:var(--marinho);font-weight:600}
+.participantes{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.participantes li{display:grid;gap:4px;padding:12px 14px;border-radius:16px;background:#fff}
+.participantes small{color:var(--apoio);font-size:14px}
+.ver-parte{display:flex;align-items:center;gap:10px;min-height:48px;font-weight:500;color:#0b459f}
+#para-quem{margin-bottom:7px;font-size:16px;font-weight:600}
+#dica-pessoa{margin:7px 0 0}
+#janela-escolha{margin-bottom:18px}
+.escolher-pessoas input:disabled+span{opacity:.75}

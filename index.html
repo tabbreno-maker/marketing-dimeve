@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="f4dcffe85d">
+<meta name="versao" content="196054773f">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://dhaxahoahcropsiirgbn.supabase.co wss://dhaxahoahcropsiirgbn.supabase.co; img-src 'self' data:; media-src 'self' blob: https://dhaxahoahcropsiirgbn.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
@@ -14,7 +14,7 @@
 <link rel="icon" href="img/icone-192.png">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 <meta name="apple-mobile-web-app-title" content="Dimeve">
-<link rel="stylesheet" href="css/estilo.css?v=f4dcffe85d">
+<link rel="stylesheet" href="css/estilo.css?v=196054773f">
 </head>
 <body class="sem-acesso">
 <section id="entrar" hidden>
@@ -190,6 +190,7 @@
     <h2 id="janela-titulo"></h2>
     <p id="janela-texto"></p>
     <textarea id="janela-campo" rows="4" maxlength="1000" aria-labelledby="janela-titulo" aria-describedby="janela-erro"></textarea>
+    <div class="opcoes escolher-pessoas" id="janela-escolha" role="group" aria-labelledby="janela-titulo" hidden></div>
     <p class="erro" id="janela-erro" role="alert"></p>
     <div class="botoes">
       <button class="botao" id="janela-sim"></button>
@@ -211,8 +212,9 @@
         <p class="opcional" id="vai-junto" hidden>As anotações da ideia vão junto, na descrição.</p>
       </div>
       <div class="campo">
-        <label for="campo-responsavel">Para quem é o pedido?</label>
-        <select id="campo-responsavel" name="responsavel"></select>
+        <h3 id="para-quem">Para quem é o pedido?</h3>
+        <div class="opcoes escolher-pessoas" id="opcoes-pessoa" role="group" aria-labelledby="para-quem"></div>
+        <p class="opcional" id="dica-pessoa">Pode marcar mais de uma. Sem marcar, vai para o Marketing.</p>
       </div>
       <div class="campo">
         <label for="campo-prazo">Para quando?</label>
@@ -251,18 +253,18 @@
 <button type="button" id="atualizar" class="botao" hidden>Atualizar o aplicativo</button>
 <div id="recado" role="status" aria-live="polite"></div>
 
-<script src="js/exemplos.js?v=f4dcffe85d"></script>
-<script src="js/config.js?v=f4dcffe85d"></script>
-<script src="js/vendor/supabase.js?v=f4dcffe85d"></script>
-<script src="js/audio.js?v=f4dcffe85d"></script>
-<script src="js/app.js?v=f4dcffe85d"></script>
-<script src="js/banco.js?v=f4dcffe85d"></script>
-<script src="js/cartao.js?v=f4dcffe85d"></script>
-<script src="js/calendario.js?v=f4dcffe85d"></script>
-<script src="js/finalizados.js?v=f4dcffe85d"></script>
-<script src="js/planejamento.js?v=f4dcffe85d"></script>
-<script src="js/avisos.js?v=f4dcffe85d"></script>
-<script src="js/acesso.js?v=f4dcffe85d"></script>
-<script src="js/versao.js?v=f4dcffe85d"></script>
+<script src="js/exemplos.js?v=196054773f"></script>
+<script src="js/config.js?v=196054773f"></script>
+<script src="js/vendor/supabase.js?v=196054773f"></script>
+<script src="js/audio.js?v=196054773f"></script>
+<script src="js/app.js?v=196054773f"></script>
+<script src="js/banco.js?v=196054773f"></script>
+<script src="js/cartao.js?v=196054773f"></script>
+<script src="js/calendario.js?v=196054773f"></script>
+<script src="js/finalizados.js?v=196054773f"></script>
+<script src="js/planejamento.js?v=196054773f"></script>
+<script src="js/avisos.js?v=196054773f"></script>
+<script src="js/acesso.js?v=196054773f"></script>
+<script src="js/versao.js?v=196054773f"></script>
 </body>
 </html>
