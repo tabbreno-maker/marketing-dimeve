@@ -46,3 +46,5 @@ const planos = [
 ].map(p => { const d = p.dia || emDias(0); return { ...p, mes: new Date(d.getFullYear(), d.getMonth(), 1) }; });
 demandas[0].plano_id = 3;
 const anotacoes = [];
+// Materiais: só os nomes e os links, os arquivos ficam no Google Drive
+const pastas = [], arquivos = [];

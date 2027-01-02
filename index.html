@@ -2,8 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao" content="aecc10cabe">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://dhaxahoahcropsiirgbn.supabase.co wss://dhaxahoahcropsiirgbn.supabase.co; img-src 'self' data:; media-src 'self' blob: https://dhaxahoahcropsiirgbn.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta name="versao" content="156d821c6f">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://www.googleapis.com https://dhaxahoahcropsiirgbn.supabase.co wss://dhaxahoahcropsiirgbn.supabase.co; img-src 'self' data:; media-src 'self' blob: https://dhaxahoahcropsiirgbn.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>Marketing Dimeve</title>
@@ -14,7 +14,7 @@
 <link rel="icon" href="img/icone-192.png">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 <meta name="apple-mobile-web-app-title" content="Dimeve">
-<link rel="stylesheet" href="css/estilo.css?v=aecc10cabe">
+<link rel="stylesheet" href="css/estilo.css?v=156d821c6f">
 </head>
 <body class="sem-acesso">
 <section id="entrar" hidden>
@@ -53,9 +53,10 @@
   <a href="#inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="16" y="4" width="5" height="14" rx="1.5"/></svg>Início</a>
   <a href="#calendario"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2.5v4M16 2.5v4"/></svg>Calendário<b id="conta-lembretes" hidden></b></a>
   <a href="#planejamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21.500h4M8.500 15c-1.800-1.300-3-3.300-3-5.500a6.500 6.500 0 0 1 13 0c0 2.200-1.200 4.200-3 5.500Z"/></svg>Planejamento</a>
+  <a href="#materiais"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.500" cy="10" r="1.500"/><path d="m4 17 5-4 3.500 2.500L16 12l4.500 4"/></svg>Materiais</a>
   <a href="#finalizados"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.7L16 9.5"/></svg>Finalizados</a>
 </nav>
-<button id="nova" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="nova-nome">Nova demanda</span></button>
+<button id="nova" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="nova-nome">Novo</span></button>
 
 <main>
   <div id="teste"><span>Testar como</span>
@@ -104,6 +105,11 @@
         <ul id="plano-lista"></ul></div>
     </div>
     <p class="nota">Ideias de exemplo, só para teste.</p>
+  </section>
+  <section id="tela-materiais" hidden>
+    <form id="form-pastas" role="search"><input id="busca-pasta" type="search" aria-label="Buscar pasta" placeholder="Buscar pasta" autocomplete="off" enterkeyhint="search"></form>
+    <div class="achados"><p id="quantas-pastas" role="status"></p></div>
+    <ul id="pastas"></ul>
   </section>
   <section id="tela-finalizados" hidden>
     <form id="filtros" role="search">
@@ -185,6 +191,46 @@
   </div>
 </dialog>
 
+<dialog id="escolher" class="vidro" aria-labelledby="escolher-titulo">
+  <h2 id="escolher-titulo">O que você quer fazer?</h2>
+  <div class="botoes">
+    <button type="button" class="escolha" id="novo-demanda"><strong>Demanda</strong><span>Pedir algo para alguém, com prazo</span></button>
+    <button type="button" class="escolha" id="novo-material"><strong>Material</strong><span>Guardar fotos e vídeos no Google Drive</span></button>
+    <button type="button" class="botao claro" id="novo-cancelar">Cancelar</button>
+  </div>
+</dialog>
+
+<dialog id="material-janela" class="vidro folha" aria-labelledby="material-titulo">
+  <form id="form-material" novalidate autocomplete="off">
+    <div class="cabeca"><h2 id="material-titulo">Novo material</h2>
+      <button type="button" id="fechar-material" class="fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="campos">
+      <div class="campo"><h3>Fotos e vídeos</h3><div id="anexo-material" class="anexo"></div><p class="erro" id="erro-mat-arquivos" role="alert"></p></div>
+      <fieldset class="campo" id="mat-onde"><legend>Onde guardar?</legend><div class="opcoes">
+        <label><input type="radio" id="mat-onde-nova" name="onde" value="nova" checked><span>Pasta nova</span></label>
+        <label><input type="radio" id="mat-onde-existe" name="onde" value="existe"><span>Pasta que já existe</span></label></div></fieldset>
+      <div class="campo" id="mat-nova"><label for="mat-nome">Nome da pasta</label>
+        <input id="mat-nome" type="text" maxlength="140" aria-describedby="erro-mat-nome" placeholder="Ex.: visita à fazenda, janeiro"></div>
+      <div class="campo" id="mat-existe" hidden><label for="mat-busca">Escolha a pasta</label>
+        <input id="mat-busca" type="search" placeholder="Buscar pasta" enterkeyhint="search">
+        <div class="opcoes uma" id="mat-lista" role="radiogroup" aria-label="Pastas"></div></div>
+      <p class="erro" id="erro-mat-nome" role="alert"></p>
+    </div>
+    <div class="pe"><button class="botao" id="enviar-material">Enviar</button></div>
+  </form>
+</dialog>
+
+<dialog id="envio" class="vidro" aria-labelledby="envio-titulo">
+  <h2 id="envio-titulo"></h2>
+  <p id="envio-texto" role="status"></p>
+  <progress id="envio-barra" max="100" value="0" aria-labelledby="envio-titulo"></progress>
+  <p id="envio-conta"></p>
+  <div class="botoes">
+    <button type="button" class="botao" id="envio-de-novo" hidden>Tentar de novo</button>
+    <button type="button" class="botao claro" id="envio-parar">Parar envio</button>
+  </div>
+</dialog>
+
 <dialog id="janela" class="vidro" aria-labelledby="janela-titulo">
   <form id="janela-form">
     <h2 id="janela-titulo"></h2>
@@ -246,6 +292,7 @@
         <input id="campo-referencia" name="referencia" type="url" inputmode="url" aria-describedby="erro-referencia" placeholder="Cole o link do Google Drive">
         <p class="erro" id="erro-referencia"></p>
       </div>
+      <div class="campo"><h3>Fotos e vídeos</h3><div id="anexo-nova" class="anexo"></div></div>
     </div>
     <div class="pe"><button class="botao" id="enviar-nova">Criar demanda</button></div>
   </form>
@@ -253,18 +300,19 @@
 <button type="button" id="atualizar" class="botao" hidden>Atualizar o aplicativo</button>
 <div id="recado" role="status" aria-live="polite"></div>
 
-<script src="js/exemplos.js?v=aecc10cabe"></script>
-<script src="js/config.js?v=aecc10cabe"></script>
-<script src="js/vendor/supabase.js?v=aecc10cabe"></script>
-<script src="js/audio.js?v=aecc10cabe"></script>
-<script src="js/app.js?v=aecc10cabe"></script>
-<script src="js/banco.js?v=aecc10cabe"></script>
-<script src="js/cartao.js?v=aecc10cabe"></script>
-<script src="js/calendario.js?v=aecc10cabe"></script>
-<script src="js/finalizados.js?v=aecc10cabe"></script>
-<script src="js/planejamento.js?v=aecc10cabe"></script>
-<script src="js/avisos.js?v=aecc10cabe"></script>
-<script src="js/acesso.js?v=aecc10cabe"></script>
-<script src="js/versao.js?v=aecc10cabe"></script>
+<script src="js/exemplos.js?v=156d821c6f"></script>
+<script src="js/config.js?v=156d821c6f"></script>
+<script src="js/vendor/supabase.js?v=156d821c6f"></script>
+<script src="js/audio.js?v=156d821c6f"></script>
+<script src="js/app.js?v=156d821c6f"></script>
+<script src="js/banco.js?v=156d821c6f"></script>
+<script src="js/cartao.js?v=156d821c6f"></script>
+<script src="js/calendario.js?v=156d821c6f"></script>
+<script src="js/finalizados.js?v=156d821c6f"></script>
+<script src="js/planejamento.js?v=156d821c6f"></script>
+<script src="js/materiais.js?v=156d821c6f"></script>
+<script src="js/avisos.js?v=156d821c6f"></script>
+<script src="js/acesso.js?v=156d821c6f"></script>
+<script src="js/versao.js?v=156d821c6f"></script>
 </body>
 </html>

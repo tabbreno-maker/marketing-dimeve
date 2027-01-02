@@ -138,7 +138,7 @@ async function todas(tabela) {
   }
 }
 async function buscar() {
-  const [ds, cs, es, ps, ns, pts] = await Promise.all(['demandas', 'comentarios', 'datas', 'planos', 'anotacoes', 'partes'].map(todas));
+  const [ds, cs, es, ps, ns, pts, pas, ars] = await Promise.all(['demandas', 'comentarios', 'datas', 'planos', 'anotacoes', 'partes', 'pastas', 'arquivos'].map(todas));
   const antes = new Map(demandas.map(d => [d.id, d]));
   const falas = new Map();
   for (const c of cs) falas.set(c.demanda_id, [...(falas.get(c.demanda_id) || []), { ...c, quando: new Date(c.quando) }]);
@@ -149,6 +149,8 @@ async function buscar() {
     for (const c of [...(pendentes.get(velho) || []), ...(enviando.get(velho) || [])]) delete novo[c];
     return Object.assign(velho, novo);
   }));
+  pastas.splice(0, pastas.length, ...pas.map(l => doBanco(l, [])));
+  arquivos.splice(0, arquivos.length, ...ars);
   datas.splice(0, datas.length, ...es.map(l => doBanco(l, ['data', 'fim'])));
   planos.splice(0, planos.length, ...ps.map(l => doBanco(l, DATAS_PLANO)));
   anotacoes.splice(0, anotacoes.length, ...ns.map(l => doBanco(l, DATAS_PLANO)).map(a => { const minha = anotacaoDe(a.mes); return minha?.versao > a.versao ? minha : a; }));

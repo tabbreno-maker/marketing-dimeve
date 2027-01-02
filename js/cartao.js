@@ -19,6 +19,14 @@ function quando(d) {
   return n === 0 ? 'hoje' : n === -1 ? 'ontem' : dataCurta(d);
 }
 
+const botaoSubir = `<button type="button" class="botao claro subir" data-acao="subirEntrega"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.500" cy="10" r="1.500"/><path d="m4 17 5-4 3.500 2.500L16 12l4.500 4"/></svg>Enviar fotos ou vídeos</button>`;
+// Fotos e vídeos que acompanham o pedido
+function blocoPasta(d) {
+  const p = pastaDoPedido(d), pode = d.etapa !== 'finalizados' && (daEquipe() || d.pedidoPor === quem);
+  if (!p && !pode) return '';
+  return `<div class="campo"><h3>Fotos e vídeos do pedido</h3>${p ? `<ul class="links"><li>${abre(p.link, `${seta}Ver no Google Drive (${arquivosDe(p).length})`)}</li></ul>` : ''}
+    ${pode ? '<button type="button" class="discreto" data-acao="anexar">Adicionar fotos ou vídeos</button>' : ''}</div>`;
+}
 const blocoLinks = (d, tipo, nome, editar) => {
   const lista = d[tipo] || [];
   if (!editar && !lista.length) return '';
@@ -26,7 +34,7 @@ const blocoLinks = (d, tipo, nome, editar) => {
   return `<div class="campo"><h3>${titulo}</h3>
     <ul class="links">${lista.map((u, i) => `<li>${abre(u, `${seta}${nome}${lista.length > 1 ? ' ' + (i + 1) : ''}`)}${editar ? `<button type="button" class="fechar" data-tirar="${tipo}" data-i="${i}" aria-label="Tirar ${nome} ${i + 1}">${xis}</button>` : ''}</li>`).join('')}</ul>
     ${editar ? `<div class="somar"><input id="c-${tipo}" type="url" inputmode="url" data-tipo="${tipo}" aria-label="${titulo}: link do Drive" aria-describedby="erro-c-${tipo}" placeholder="Cole o link do Drive"><button type="button" class="botao claro" data-somar="${tipo}">Incluir</button></div>
-    <p class="erro" id="erro-c-${tipo}" role="alert"></p>` : ''}</div>`;
+    <p class="erro" id="erro-c-${tipo}" role="alert"></p>${tipo === 'materiais' ? botaoSubir : ''}` : ''}</div>`;
 };
 
 function camposEditar(d) {
@@ -83,7 +91,7 @@ function blocoPartes(d) {
     ${andando && minha?.aceito_por && !minha.entregue_em ? campoEntrega('Link do seu material no Drive', minha.link) : ''}`;
 }
 const campoEntrega = (nome, valor = '') => `<div class="campo destaque-pedido"><label for="c-entrega">${nome}</label>
-        <input id="c-entrega" type="url" inputmode="url" data-tipo="entrega" value="${esc(valor || '')}" aria-describedby="erro-c-entrega" placeholder="Cole o link do Drive"><p class="erro" id="erro-c-entrega" role="alert"></p></div>`;
+        <input id="c-entrega" type="url" inputmode="url" data-tipo="entrega" value="${esc(valor || '')}" aria-describedby="erro-c-entrega" placeholder="Cole o link do Drive"><p class="erro" id="erro-c-entrega" role="alert"></p>${botaoSubir}</div>`;
 
 function acoes(d) {
   const b = (acao, nome, classe = '') => `<button type="button" class="botao ${classe}" data-acao="${acao}">${nome}</button>`;
@@ -121,6 +129,7 @@ function desenharCartao() {
       ${d.etapa === 'aprovar' && !emGrupo(d) ? `<div class="destaque">${m.map((u, i) => abre(u, `${seta}Ver material${m.length > 1 ? ' ' + (i + 1) : ''}`, 'botao')).join('')}</div>` : ''}
       ${(d.comentarios || []).filter(c => c.do_pedido).map(c => `<div class="campo destaque-pedido"><h3>Áudio do pedido</h3>${lugarDoAudio(c)}</div>`).join('')}
       ${!edita && esperaMaterial(d) ? campoEntrega('Link do material no Drive') : ''}
+      ${blocoPasta(d)}
       ${edita ? camposEditar(d) : camposLer(d)}
       <div class="campo"><h3>Comentários</h3>
         <ul class="falas">${(d.comentarios || []).filter(c => !c.do_pedido).map(c => `<li${c.autor === quem ? ' class="minha"' : ''}><small>${esc(c.autor)}, ${quando(c.quando)}${c.ajuste ? ' <span class="marca">Pediu ajuste</span>' : ''}</small>${c.texto ? `<span class="texto">${esc(c.texto)}</span>` : ''}${c.audio ? lugarDoAudio(c) : ''}</li>`).join('')}</ul>
@@ -235,6 +244,26 @@ async function noGrupo(acao, dados) {
 }
 
 const fazer = {
+  async anexar() {
+    const d = aberto, lista = await pegarArquivos();
+    if (!lista.length) return;
+    const r = await subir({ demanda: d.id }, lista);
+    if (aberto === d) desenharCartao();
+    if (r.enviados) recado(avisoEnvio(r));
+  },
+  // Sobe a entrega para uma pasta própria e já coloca o link no lugar
+  async subirEntrega() {
+    const d = aberto, lista = await pegarArquivos();
+    if (!lista.length) return;
+    const r = await subir({ demanda: d.id, entrega: true }, lista);
+    if (!r.enviados || aberto !== d) return;
+    const tipo = $('c-entrega') ? 'entrega' : 'materiais';
+    if (!$('c-' + tipo)) return;
+    $('c-' + tipo).value = r.pasta.link;
+    avisoLink(tipo, '');
+    if (tipo === 'materiais') somarLink(tipo);
+    recado(`${avisoEnvio(r)} Agora toque em "${tipo === 'entrega' ? 'Enviar material' : esperaMaterial(d) ? 'Já recebi' : 'Enviar para aprovação'}".`);
+  },
   async fechar() {
     if (gravadorCartao.ocupado) {
       await gravadorCartao.parar();
@@ -275,7 +304,7 @@ const fazer = {
     const d = aberto, texto = $('c-entrega').value.trim(), link = texto ? linkDoDrive(texto) : undefined;
     if (link === null || !link && daEquipe()) { avisoLink('entrega', link === null ? 'Use um link do Google Drive. Ele começa com drive.google.com ou docs.google.com.' : 'Para enviar, coloque aqui o link do seu material no Google Drive.'); return $('c-entrega').focus(); }
     const nomes = [...new Set([d.pedidoPor, ...(d.pessoas.every(p => SUPERVISAO.includes(p)) ? EQUIPE : quemAprova(d))])].filter(n => n && n !== quem);
-    if (!await perguntar(link
+    if (!(link && linkNosso(link)) && !await perguntar(link
       ? { titulo: `${juntar(nomes, 'e')} já ${nomes.length > 1 ? 'têm' : 'tem'} acesso ao arquivo?`, texto: `No Google Drive, abra o arquivo, toque em Compartilhar e adicione ${nomes.length > 1 ? 'os e-mails' : 'o e-mail'} de ${juntar(nomes, 'e')}.`, sim: 'Sim, enviar', nao: 'Ainda não' }
       : { titulo: 'Enviar sem link?', texto: 'Use esta opção se você já mandou o material por outro caminho.', sim: 'Já mandei', nao: 'Voltar' })) return;
     if (!await noGrupo('entregar', { link: link || null })) return;
@@ -310,7 +339,7 @@ const fazer = {
   async entregar() {
     const texto = $('c-entrega').value.trim(), link = texto ? linkDoDrive(texto) : undefined;
     if (link === null) { avisoLink('entrega', 'Use um link do Google Drive. Ele começa com drive.google.com ou docs.google.com.'); return $('c-entrega').focus(); }
-    if (!await perguntar(link
+    if (!(link && linkNosso(link)) && !await perguntar(link
       ? { titulo: 'A equipe já tem acesso ao arquivo?', texto: 'No Google Drive, abra o arquivo, toque em Compartilhar e adicione os e-mails de Breno e Adriele.', sim: 'Sim, enviar', nao: 'Ainda não' }
       : { titulo: 'Enviar sem link?', texto: 'Use esta opção se você já mandou o material por outro caminho.', sim: 'Já mandei', nao: 'Voltar' })) return;
     finalizarPedido(link, 'Material enviado. Obrigado!');

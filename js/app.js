@@ -108,6 +108,7 @@ function desenhar() {
   desenharCalendario();
   desenharFinalizados();
   desenharPlanejamento();
+  desenharMateriais();
 }
 
 // Abas do celular: mostram a coluna que está na tela e levam até ela
@@ -193,7 +194,7 @@ async function mover(id, etapa) {
   if (etapa === 'aprovar') {
     const nomes = quemAprova(d.etapa === 'pedidos' ? { ...d, aceitoPor: quem } : d).filter(n => n !== quem);
     if (!d.materiais?.length) return recado('Abra o cartão e coloque o link do material antes de enviar para aprovação.'), false;
-    if (!await perguntar({
+    if (!d.materiais.every(linkNosso) && !await perguntar({
       titulo: `${juntar(nomes, 'e')} já têm acesso ao arquivo?`,
       texto: `No Google Drive, abra o arquivo, toque em Compartilhar e adicione os e-mails de ${juntar(nomes, 'e')}. Sem isso, não dá para ver o material.`,
       sim: 'Sim, enviar', nao: 'Ainda não',
@@ -270,7 +271,7 @@ form.formato.addEventListener('change', () => { mostrarOutro(); if (form.formato
 const gravadorNova = criarGravador();
 $('gravar-nova').append(gravadorNova.el);
 gravadorNova.el.addEventListener('click', () => erro('titulo', ''));
-function limparNova() { form.reset(); mostrarOutro(); gravadorNova.apagar(); }
+function limparNova() { form.reset(); mostrarOutro(); gravadorNova.apagar(); anexoNova.limpar(); }
 $('opcoes-pessoa').innerHTML = botoesPessoa(RESPONSAVEIS, [], 'pessoa');
 
 // Aceita só links do Google Drive (e de Documentos, Planilhas e Apresentações do Google)
@@ -292,7 +293,7 @@ function erro(campo, texto) {
 for (const c of ['titulo', 'prazo', 'referencia', 'outro']) form[c].addEventListener('input', () => erro(c, ''));
 
 const noPlanejamento = () => location.hash === '#planejamento' && daEquipe();
-$('nova').addEventListener('click', () => noPlanejamento() ? abrirPlano() : abrirNova());
+$('nova').addEventListener('click', () => noPlanejamento() ? abrirPlano() : location.hash === '#materiais' ? abrirMaterial() : $('escolher').showModal());
 function abrirNova() {
   const h = new Date();
   form.prazo.min = [h.getFullYear(), String(h.getMonth() + 1).padStart(2, '0'), String(h.getDate()).padStart(2, '0')].join('-');
@@ -358,7 +359,7 @@ form.addEventListener('submit', async e => {
     $('enviar-nova').textContent = 'Criar demanda';
   }
   $('enviar-nova').disabled = false;
-  const { id } = nova;
+  const { id } = nova, fotos = anexoNova.arquivos;
   preparo = null;
   limparNova();
   $('form-janela').close();
@@ -372,6 +373,10 @@ form.addEventListener('submit', async e => {
     c.focus({ preventScroll: true });
     setTimeout(() => c.classList.remove('novo'), 5000);
   }, 60);
+  if (fotos.length) {
+    const r = await subir({ demanda: id }, fotos);
+    if (r.faltaram) return recado(`Demanda criada, mas ${plural(r.faltaram, 'arquivo não foi', 'arquivos não foram')}. Abra o cartão para enviar de novo.`);
+  }
   recado(semAudio ? 'Demanda criada, mas o áudio não foi. Abra o cartão para enviar de novo.' : 'Demanda criada em Pedidos.');
 });
 
@@ -387,13 +392,13 @@ const voltar = d => {
 window.claude?.hot?.ready ? window.claude.hot.ready(voltar) : voltar(window.claude?.hot?.data);
 
 // Troca de telas
-const telas = { inicio: 'Início', calendario: 'Calendário', planejamento: 'Planejamento', finalizados: 'Finalizados' };
+const telas = { inicio: 'Início', calendario: 'Calendário', planejamento: 'Planejamento', materiais: 'Materiais', finalizados: 'Finalizados' };
 function abrirTela() {
   const nome = telas[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio';
   $('titulo').textContent = nome === 'inicio' ? `Olá, ${quem}` : telas[nome];
   for (const t in telas) $('tela-' + t).hidden = t !== nome;
   for (const a of document.querySelectorAll('#menu a')) a.hash === '#' + nome ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
-  $('nova-nome').textContent = noPlanejamento() ? 'Nova ideia' : 'Nova demanda';
+  $('nova-nome').textContent = noPlanejamento() ? 'Nova ideia' : nome === 'materiais' ? 'Novo material' : 'Novo';
   if (nome === 'planejamento') crescer();
   scrollTo(0, 0);
 }
