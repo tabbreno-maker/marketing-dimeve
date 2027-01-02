@@ -149,8 +149,8 @@ async function buscar() {
     for (const c of [...(pendentes.get(velho) || []), ...(enviando.get(velho) || [])]) delete novo[c];
     return Object.assign(velho, novo);
   }));
-  pastas.splice(0, pastas.length, ...pas.map(l => doBanco(l, [])));
-  arquivos.splice(0, arquivos.length, ...ars);
+  pastas.splice(0, pastas.length, ...pas.filter(l => !l.sumiu).map(l => doBanco(l, [])));
+  arquivos.splice(0, arquivos.length, ...ars.filter(l => !l.sumiu));
   datas.splice(0, datas.length, ...es.map(l => doBanco(l, ['data', 'fim'])));
   planos.splice(0, planos.length, ...ps.map(l => doBanco(l, DATAS_PLANO)));
   anotacoes.splice(0, anotacoes.length, ...ns.map(l => doBanco(l, DATAS_PLANO)).map(a => { const minha = anotacaoDe(a.mes); return minha?.versao > a.versao ? minha : a; }));

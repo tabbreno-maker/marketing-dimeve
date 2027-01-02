@@ -400,6 +400,7 @@ function abrirTela() {
   for (const a of document.querySelectorAll('#menu a')) a.hash === '#' + nome ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   $('nova-nome').textContent = noPlanejamento() ? 'Nova ideia' : nome === 'materiais' ? 'Novo material' : 'Novo';
   if (nome === 'planejamento') crescer();
+  if (nome === 'materiais') conferirMateriais();
   scrollTo(0, 0);
 }
 addEventListener('hashchange', abrirTela);

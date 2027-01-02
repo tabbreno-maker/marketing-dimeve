@@ -169,6 +169,14 @@ function desenharMateriais() {
       <span class="linha">${esc(p.criado_por)}, ${dataCurta(new Date(p.criado_em))}${p.tipo === 'demanda' ? ' <span class="etapa">De uma demanda</span>' : ''}</span></span>${seta}`, 'pasta')}</li>`;
   }).join('') || `<li class="nada">${busca.trim() ? 'Nenhuma pasta com esse nome.' : 'Nenhum material ainda. Toque em "Novo material" para começar.'}</li>`;
 }
+// O que foi apagado no Google Drive some daqui, e o que foi restaurado volta
+let conferido = 0;
+async function conferirMateriais() {
+  if (!sb || document.hidden || location.hash !== '#materiais' || je.open || Date.now() - conferido < 10000) return;
+  conferido = Date.now();
+  try { if ((await drive('conferir')).mudou) await carregar(); } catch (e) { console.error(e); }
+}
+document.addEventListener('visibilitychange', conferirMateriais);
 $('busca-pasta').addEventListener('input', desenharMateriais);
 $('form-pastas').addEventListener('submit', e => { e.preventDefault(); $('busca-pasta').blur(); });
 
